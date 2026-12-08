@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@yield('title', 'Bale Haven Apartments — Investasi Leasehold di Kuta, Bali')</title>
+<meta name="description" content="@yield('description', 'Apartemen leasehold fully furnished di Kuta, Bali. Mulai konstruksi 1 Desember 2026, target selesai Januari 2028.')">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('css/site.css') }}">
+<link rel="stylesheet" href="{{ asset('css/home.css') }}">
+@if (config('balehaven.ga4_id'))
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ config('balehaven.ga4_id') }}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ config('balehaven.ga4_id') }}');</script>
+@endif
+@if (config('balehaven.meta_pixel_id'))
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{{ config('balehaven.meta_pixel_id') }}');fbq('track','PageView');</script>
+@endif
+</head>
+<body>
+@include('partials.header')
+@yield('content')
+@include('partials.footer')
+<script src="{{ asset('js/site.js') }}" defer></script>
+@stack('scripts')
+</body>
+</html>

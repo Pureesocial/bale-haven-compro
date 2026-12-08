@@ -1,0 +1,52 @@
+<?php
+
+return [
+    'accepted' => ':attribute harus disetujui.',
+    'array' => ':attribute harus berupa daftar.',
+    'boolean' => ':attribute tidak valid.',
+    'date' => ':attribute bukan tanggal yang valid.',
+    'email' => ':attribute harus berupa alamat email yang valid.',
+    'gte' => [
+        'numeric' => ':attribute harus lebih besar atau sama dengan :value.',
+    ],
+    'image' => ':attribute harus berupa gambar.',
+    'in' => ':attribute yang dipilih tidak valid.',
+    'integer' => ':attribute harus berupa angka bulat.',
+    'max' => [
+        'array' => ':attribute maksimal :max item.',
+        'file' => 'Ukuran :attribute maksimal :max KB.',
+        'numeric' => ':attribute maksimal :max.',
+        'string' => ':attribute maksimal :max karakter.',
+    ],
+    'mimes' => ':attribute harus berformat: :values.',
+    'min' => [
+        'numeric' => ':attribute minimal :min.',
+        'string' => ':attribute minimal :min karakter.',
+    ],
+    'numeric' => ':attribute harus berupa angka.',
+    'regex' => 'Format :attribute tidak valid.',
+    'required' => ':attribute wajib diisi.',
+    'string' => ':attribute harus berupa teks.',
+    'unique' => ':attribute sudah digunakan.',
+    'uploaded' => ':attribute gagal diunggah. Pastikan ukuran maksimal 2 MB.',
+
+    'attributes' => [
+        'name' => 'Nama',
+        'email' => 'Email',
+        'password' => 'Kata sandi',
+        'role' => 'Peran',
+        'size' => 'Luas',
+        'price_from' => 'Harga mulai',
+        'price_to' => 'Harga sampai',
+        'total_units' => 'Total unit',
+        'booked_units' => 'Unit terpesan',
+        'contracted_units' => 'Unit terkontrak',
+        'description' => 'Deskripsi',
+        'photos' => 'Foto',
+        'photos.*' => 'Foto',
+        'notes' => 'Catatan',
+        'visit_at' => 'Jadwal kunjungan',
+        'whatsapp' => 'Nomor WhatsApp',
+        'privacy_consent' => 'Persetujuan privasi',
+    ],
+];

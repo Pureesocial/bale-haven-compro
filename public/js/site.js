@@ -1,0 +1,118 @@
+(() => {
+  const io = 'IntersectionObserver' in window
+    ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 })
+    : null;
+  document.querySelectorAll('.reveal').forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
+
+  // Parameter iklan disimpan di sesi agar tetap terbawa antar halaman
+  const keys = ['utm_source', 'utm_campaign', 'utm_content', 'ad_code', 'fbclid', 'gclid'];
+  const params = new URLSearchParams(location.search);
+  keys.forEach((k) => { if (params.get(k)) sessionStorage.setItem(k, params.get(k)); });
+  document.querySelectorAll('form[data-inquiry] input[type=hidden][data-track]').forEach((i) => {
+    i.value = sessionStorage.getItem(i.dataset.track) || '';
+  });
+
+  document.querySelectorAll('form[data-inquiry]').forEach((f) => f.addEventListener('submit', () => {
+    const b = f.querySelector('button[type=submit]');
+    b.disabled = true; b.textContent = 'Mengirim…';
+  }));
+})();
+
+(() => {
+  const burger = document.querySelector('.bh-burger');
+  const nav = document.getElementById('mainnav');
+  if (burger && nav) {
+    const set = (o) => { nav.classList.toggle('open', o); burger.setAttribute('aria-expanded', o); document.body.classList.toggle('nav-open', o); };
+    burger.addEventListener('click', () => set(!nav.classList.contains('open')));
+    nav.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+  }
+
+  // Filter kategori unit
+  document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.ucard').forEach((c) => { c.hidden = b.dataset.filter !== '*' && c.dataset.cat !== b.dataset.filter; });
+  }));
+
+  document.querySelectorAll('[data-unit-media]').forEach((media) => {
+    const images = media.querySelectorAll('[data-unit-image]');
+    const buttons = media.querySelectorAll('[data-unit-photo]');
+    buttons.forEach((button) => button.addEventListener('click', () => {
+      const selected = Number(button.dataset.unitPhoto);
+      images.forEach((image, i) => { image.hidden = i !== selected; });
+      buttons.forEach((item, i) => item.setAttribute('aria-pressed', i === selected ? 'true' : 'false'));
+    }));
+  });
+
+  // Tab denah & video (iframe video baru dimuat saat tab dibuka)
+  const loadVid = (p) => { const f = p.querySelector('iframe[data-src]'); if (f && !f.src) f.src = f.dataset.src; };
+  const firstVid = document.querySelector('.vid:not([hidden])');
+  if (firstVid) { 'IntersectionObserver' in window ? new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { loadVid(firstVid); ob.disconnect(); } }, { rootMargin: '300px' }).observe(firstVid) : loadVid(firstVid); }
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+    const target = document.getElementById(b.dataset.tab);
+    const group = target.dataset.group;
+    b.parentElement.querySelectorAll('[data-tab]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    document.querySelectorAll('[data-group="' + group + '"]').forEach((p) => { p.hidden = p !== target; });
+    loadVid(target);
+  }));
+
+  const BH = window.BH; if (!BH) return;
+  const rp = (v) => 'Rp' + Math.round(v).toLocaleString('id-ID');
+  const jt = (v) => 'Rp' + (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+  const fill = (root, units) => {
+    const us = root.querySelector('[data-unit]'), fs = root.querySelector('[data-floor]');
+    us.innerHTML = units.map((u, i) => '<option value="' + i + '"></option>').join('');
+    units.forEach((u, i) => { us.options[i].textContent = u.label; });
+    const floors = () => {
+      const u = units[us.value];
+      fs.innerHTML = '';
+      u.floors.forEach((f, i) => { const o = document.createElement('option'); o.value = i; o.textContent = f.floor + ' — ' + jt(f.price); fs.appendChild(o); });
+    };
+    us.addEventListener('change', () => { floors(); root.dispatchEvent(new Event('calc')); });
+    fs.addEventListener('change', () => root.dispatchEvent(new Event('calc')));
+    floors();
+    return () => { const u = units[us.value]; return { u, f: u.floors[fs.value] }; };
+  };
+  const out = (root, k, v) => { const e = root.querySelector('[data-o="' + k + '"]'); if (e) e.textContent = v; };
+
+  const pay = document.getElementById('paycalc');
+  const withFloors = BH.units.filter((u) => u.floors.length);
+  if (pay && withFloors.length) {
+    const sel = fill(pay, withFloors);
+    const run = () => {
+      const { f } = sel(); if (!f) return; const p = f.price, P = BH.pay;
+      out(pay, 'price', rp(p)); out(pay, 'bf', rp(P.bf));
+      out(pay, 'p1', rp(p * P.p1 / 100 - P.bf)); out(pay, 'p2', rp(p * P.p2 / 100)); out(pay, 'p3', rp(p * P.p3 / 100));
+    };
+    pay.addEventListener('calc', run); run();
+  }
+
+  const roi = document.getElementById('roicalc');
+  const roiUnits = BH.units.filter((u) => u.roi && u.floors.length);
+  if (roi && roiUnits.length) {
+    const sel = fill(roi, roiUnits);
+    const occ = roi.querySelector('[data-occ]'), chart = document.getElementById('roichart');
+    const pts = [65, 75, 80, 85];
+    const netAt = (r, o) => {
+      const known = pts.filter((p) => r[p] != null);
+      if (!known.length) return 0;
+      if (o <= known[0]) return r[known[0]];
+      for (let i = 1; i < known.length; i++) {
+        if (o <= known[i]) { const a = known[i - 1], b = known[i]; return r[a] + (r[b] - r[a]) * (o - a) / (b - a); }
+      }
+      return r[known[known.length - 1]];
+    };
+    const run = () => {
+      const { u, f } = sel(); if (!f) return;
+      const o = +occ.value, net = netAt(u.roi, o), p = f.price, L = BH.roi.years;
+      const y1 = p * BH.roi.g / 100, cum = y1 + (L - 1) * net, bep = net ? p / net : 0;
+      roi.querySelector('[data-occ-l]').textContent = o + '%';
+      out(roi, 'price', rp(p)); out(roi, 'month', rp(net / 12)); out(roi, 'yield', (net / p * 100).toFixed(1).replace('.', ',') + '%');
+      out(roi, 'year', rp(net)); out(roi, 'bep', bep ? bep.toFixed(1).replace('.', ',') + ' tahun' : '–');
+      out(roi, 'y1', jt(y1)); out(roi, 'cum', jt(cum));
+      const vals = Array.from({ length: L }, (_, i) => y1 + i * net), max = vals[L - 1] || 1;
+      chart.innerHTML = vals.map((v, i) => '<i class="' + (v >= p ? 'ok' : '') + '" style="height:' + Math.max(3, v / max * 100) + '%" title="Tahun ' + (i + 1) + ': ' + jt(v) + '"></i>').join('')
+        + '<b class="line" style="bottom:' + Math.min(100, p / max * 100) + '%"><span>Harga unit — BEP</span></b>';
+    };
+    roi.addEventListener('calc', run); occ.addEventListener('input', run); run();
+  }
+})();

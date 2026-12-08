@@ -1,0 +1,398 @@
+@extends('layouts.site')
+@php
+  use App\Support\Content as C;
+  $hero = C::group('hero'); $ig = C::group('instagram'); $about = C::group('about'); $loc = C::group('location');
+  $lease = C::group('leasehold'); $uh = C::group('units'); $pay = C::group('payment'); $prog = C::group('progress');
+  $fac = C::group('facilities'); $fp = C::group('floorplan'); $gal = C::group('gallery'); $roi = C::group('roi');
+  $mkt = C::group('market'); $dev = C::group('developer'); $mgmt = C::group('management'); $inq = C::group('inquiry');
+  $contact = C::group('contact'); $hide = array_map('trim', explode(',', C::group('menu')['hidden_sections']));
+  $section = $section ?? null;
+  $show = fn (string $id) => $section !== null
+    ? $section === $id
+    : ! in_array($id, $hide, true) && ! in_array($id, ['roi', 'gallery', 'inquiry'], true);
+  $rp = fn ($v) => 'Rp'.number_format($v, 0, ',', '.');
+  $jt = fn ($v) => 'Rp'.rtrim(rtrim(number_format($v / 1e6, 1, ',', '.'), '0'), ',').' jt';
+  $floorNames = $units->flatMap(fn ($u) => collect($u->floors)->pluck('floor'))->unique()->values();
+  $cats = $units->pluck('category')->unique()->values();
+  $roiUnits = $units->filter(fn ($u) => ! empty($u->roi) && ! empty($u->floors));
+  $legacyDestinations = ['#roi' => route('roi'), '#gallery' => route('gallery'), '#inquiry' => route('contact')];
+@endphp
+@section('title', strip_tags(match ($section) {
+  'units' => $uh['title'], 'roi' => $roi['title'], 'gallery' => $gal['title'],
+  'inquiry' => $inq['title'], default => $hero['title'],
+}).' — Bale Haven')
+@section('content')
+
+@if ($section === null)
+<script>
+  (() => {
+    const destinations = @json($legacyDestinations);
+    if (destinations[location.hash]) location.replace(destinations[location.hash] + location.search + location.hash);
+  })();
+</script>
+<section class="hero" id="top">
+  <div class="hero-bg"><img src="{{ C::url($hero['image']) }}" alt="Tampak Bale Haven of Kuta"></div>
+  <div class="wrap hero-in">
+    <p class="hero-tag">{{ $hero['tag'] }}</p>
+    <h1>{{ $hero['title'] }}</h1>
+    <p class="hero-sub">{{ $hero['subtitle'] }}</p>
+    <div class="hero-badges">
+      @if ($hero['badge1'])<span>{{ $hero['badge1'] }}</span>@endif
+      @if ($hero['badge2'])<span class="gold">{{ $hero['badge2'] }}</span>@endif
+    </div>
+    <div class="hero-stats">
+      @foreach ($hero['stats'] as $s)<div><b class="num">{{ $s['value'] }}</b><span>{{ $s['label'] }}</span></div>@endforeach
+    </div>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="{{ route('contact') }}">{{ $hero['cta1'] }}</a>
+      <a class="btn btn-outline" href="{{ route('contact') }}">{{ $hero['cta2'] }}</a>
+    </div>
+    @if ($hero['note'])<p class="hero-note">{{ $hero['note'] }}</p>@endif
+  </div>
+</section>
+@endif
+
+@if ($show('instagram') && count($ig['items']))
+<section class="ig" id="instagram"><div class="wrap">
+  <div class="ig-head"><h2 class="h3">{{ $ig['title'] }}</h2><a href="{{ $ig['url'] }}" target="_blank" rel="noopener">{{ $ig['handle'] }}</a></div>
+  <div class="ig-grid">
+    @foreach ($ig['items'] as $it)
+      <a class="ig-card" href="{{ $it['url'] ?: $ig['url'] }}" target="_blank" rel="noopener">
+        @if ($it['image'])<div class="media-frame"><img src="{{ C::url($it['image']) }}" alt="" loading="lazy"></div>@endif
+        <b>{{ $it['title'] }}</b><span>{{ $it['text'] }}</span>
+      </a>
+    @endforeach
+  </div>
+</div></section>
+@endif
+
+@if ($show('about'))
+<section id="about"><div class="wrap split">
+  <div class="reveal">
+    <p class="eyebrow">{{ $about['eyebrow'] }}</p>
+    <h2 class="h2">{{ $about['title'] }}</h2>
+    <p class="lead">{{ $about['text'] }}</p>
+    <div class="feat">
+      @foreach ($about['features'] as $f)<div><b>{{ $f['title'] }}</b><span>{{ $f['text'] }}</span></div>@endforeach
+    </div>
+  </div>
+  <div class="reveal"><img class="photo" src="{{ C::url($about['image']) }}" alt="{{ $about['title'] }}" loading="lazy"></div>
+</div></section>
+@endif
+
+@if ($show('location'))
+<section id="location" class="alt"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $loc['eyebrow'] }}</p><h2 class="h2">{{ $loc['title'] }}</h2><p class="lead">{{ $loc['text'] }}</p></div>
+  <div class="split reveal">
+    <div>
+      <img class="photo" src="{{ C::url($loc['map']) }}" alt="Peta lokasi Bale Haven" loading="lazy">
+      @if ($loc['maps_url'])<p style="margin-top:14px"><a class="btn btn-dark" href="{{ $loc['maps_url'] }}" target="_blank" rel="noopener">Buka di Google Maps</a></p>@endif
+    </div>
+    <ul class="near">
+      @foreach ($loc['places'] as $p)<li><span>{{ $p['name'] }}</span><b class="num">{{ $p['time'] }}</b></li>@endforeach
+    </ul>
+  </div>
+</div></section>
+@endif
+
+@if ($show('leasehold'))
+<section id="leasehold"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $lease['eyebrow'] }}</p><h2 class="h2">{{ $lease['title'] }}</h2><p class="lead">{{ $lease['text'] }}</p></div>
+  <div class="guar reveal">
+    <div class="guar-big num">{{ $lease['big'] }}</div>
+    <div><h3>{{ $lease['g_title'] }}</h3><p>{{ $lease['g_text'] }}</p></div>
+  </div>
+  <p class="fine-l">{{ $lease['note'] }}</p>
+</div></section>
+@endif
+
+@if ($show('units'))
+<section id="units" class="alt"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $uh['eyebrow'] }}</p>@if ($section === 'units')<h1 class="h2">{{ $uh['title'] }}</h1>@else<h2 class="h2">{{ $uh['title'] }}</h2>@endif<p class="lead">{{ $uh['text'] }}</p></div>
+  @if ($cats->count() > 1)
+  <div class="chips" role="group" aria-label="Filter tipe unit">
+    <button type="button" class="chip on" data-filter="*">Semua</button>
+    @foreach ($cats as $cat)<button type="button" class="chip" data-filter="{{ $cat }}">{{ $cat }}</button>@endforeach
+  </div>
+  @endif
+  <div class="ucards">
+    @foreach ($units as $u)
+      @php $left = collect($u->floors)->sum('remaining'); @endphp
+      <article class="ucard" data-cat="{{ $u->category }}">
+        @if ($u->images)
+          <div class="unit-media" data-unit-media>
+            <div class="media-frame">
+              @foreach ($u->images as $i => $image)
+                <img src="{{ C::url($image) }}" alt="{{ $u->label }} - foto {{ $i + 1 }}" loading="lazy" data-unit-image @if ($i) hidden @endif>
+              @endforeach
+            </div>
+            @if (count($u->images) > 1)
+              <div class="unit-photos" role="group" aria-label="Pilih foto {{ $u->label }}">
+                @foreach ($u->images as $i => $image)
+                  <button type="button" data-unit-photo="{{ $i }}" aria-label="Foto {{ $i + 1 }}" aria-pressed="{{ $i === 0 ? 'true' : 'false' }}">{{ $i + 1 }}</button>
+                @endforeach
+              </div>
+            @endif
+          </div>
+        @endif
+        <div class="ucard-b">
+          <h3>{{ $u->label }}</h3>
+          <p class="uprice num">{{ $u->price_label }}</p>
+          @if ($u->description)<p class="udesc">{{ $u->description }}</p>@endif
+          @if ($u->floors)
+          <table class="mini"><thead><tr><th>Lantai</th><th>Harga</th>@if ($uh['show_stock'])<th>Total</th><th>Sisa</th>@endif</tr></thead><tbody>
+            @foreach ($u->floors as $f)<tr><td>{{ $f['floor'] }}</td><td class="num">{{ $jt($f['price']) }}</td>@if ($uh['show_stock'])<td class="num">{{ $f['total'] }}</td><td class="num">{{ $f['remaining'] }}</td>@endif</tr>@endforeach
+          </tbody></table>
+          @endif
+          @if ($uh['show_stock'])
+            <p class="ustock"><span class="pill ok">{{ $left }} unit tersisa</span>
+              @if ($u->booked_units || $u->contracted_units)<span class="pill">Sudah Booking: {{ $u->booked_units }} · Sudah Kontrak: {{ $u->contracted_units }}</span>@endif</p>
+          @endif
+          <a class="btn btn-dark" href="{{ route('contact', ['unit' => $u->label]) }}">{{ $uh['cta'] }}</a>
+        </div>
+      </article>
+    @endforeach
+  </div>
+
+  @if ($uh['show_stock'])
+  <div class="tscroll"><table class="sum">
+    <thead><tr><th>Tipe</th><th>Total</th>@foreach ($floorNames as $fn)<th>{{ $fn }}</th>@endforeach<th>Booking</th><th>Kontrak</th><th>Tersedia</th></tr></thead>
+    <tbody>
+    @foreach ($units as $u)
+      <tr><td>{{ $u->label }}</td><td class="num">{{ $u->total_units }}</td>
+        @foreach ($floorNames as $fn)@php $row = collect($u->floors)->firstWhere('floor', $fn); @endphp<td class="num">{{ $row ? $row['total'] : '–' }}</td>@endforeach
+        <td class="num">{{ $u->booked_units }}</td><td class="num">{{ $u->contracted_units }}</td><td class="num"><b>{{ collect($u->floors)->sum('remaining') }}</b></td></tr>
+    @endforeach
+    </tbody>
+    <tfoot><tr><td>Total Fase 1</td><td class="num">{{ $units->sum('total_units') }}</td><td colspan="{{ $floorNames->count() }}"></td><td class="num">{{ $units->sum('booked_units') }}</td><td class="num">{{ $units->sum('contracted_units') }}</td><td class="num">{{ $units->sum(fn ($u) => collect($u->floors)->sum('remaining')) }}</td></tr></tfoot>
+  </table></div>
+  <p class="fine-l">Sudah Booking: {{ $units->sum('booked_units') }} unit · Sudah Kontrak: {{ $units->sum('contracted_units') }} unit. Total unit Fase 1: {{ $units->sum('total_units') }}.</p>
+  @endif
+  @if ($section === null)<p class="unit-page-link"><a class="btn btn-dark" href="{{ route('units') }}">{{ $uh['page_cta'] }}</a></p>@endif
+</div></section>
+@endif
+
+@if ($show('payment'))
+<section id="payment"><div class="wrap split">
+  <div class="reveal"><p class="eyebrow">{{ $pay['eyebrow'] }}</p><h2 class="h2">{{ $pay['title'] }}</h2><p class="lead">{{ $pay['text'] }}</p>
+    <ol class="pplan">
+      <li><i class="pp-n">1</i><div class="pp-w">Booking fee</div><div class="pp-v num">{{ $rp($pay['booking_fee']) }}</div><div class="pp-d">{{ $pay['description1'] }}</div></li>
+      <li><i class="pp-n">2</i><div class="pp-w">{{ $pay['when2'] }}</div><div class="pp-v">{{ $pay['pct1'] }}%</div><div class="pp-d">{{ $pay['description2'] }}</div></li>
+      <li><i class="pp-n">3</i><div class="pp-w">{{ $pay['when3'] }}</div><div class="pp-v">{{ $pay['pct2'] }}%</div><div class="pp-d">{{ $pay['description3'] }}</div></li>
+      <li><i class="pp-n">4</i><div class="pp-w">{{ $pay['when4'] }}</div><div class="pp-v">{{ $pay['pct3'] }}%</div><div class="pp-d">{{ $pay['description4'] }}</div></li>
+    </ol>
+  </div>
+  <div class="calc reveal" id="paycalc">
+    <h3>Simulasi Pembayaran</h3>
+    <label>Tipe unit<select data-unit></select></label>
+    <label>Lantai<select data-floor></select></label>
+    <dl class="out">
+      <div><dt>Harga unit</dt><dd class="num" data-o="price"></dd></div>
+      <div><dt>Booking fee</dt><dd class="num" data-o="bf"></dd></div>
+      <div><dt>{{ $pay['when2'] }} ({{ $pay['pct1'] }}% − BF)</dt><dd class="num" data-o="p1"></dd></div>
+      <div><dt>{{ $pay['when3'] }} ({{ $pay['pct2'] }}%)</dt><dd class="num" data-o="p2"></dd></div>
+      <div><dt>{{ $pay['when4'] }} ({{ $pay['pct3'] }}%)</dt><dd class="num" data-o="p3"></dd></div>
+    </dl>
+    <p class="fine-l">{{ $pay['note'] }}</p>
+  </div>
+</div></section>
+@endif
+
+@if ($show('progress'))
+<section id="progress" class="alt"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $prog['eyebrow'] }}</p><h2 class="h2">{{ $prog['title'] }}</h2><p class="lead">{{ $prog['text'] }}</p></div>
+  <ol class="tl reveal">
+    @foreach ($prog['steps'] as $s)<li class="{{ $s['status'] }}"><b>{{ $s['title'] }}</b><span>{{ $s['text'] }}</span></li>@endforeach
+  </ol>
+  <div class="pgrid reveal">
+    @foreach ($prog['photos'] as $p)<div class="media-frame"><img src="{{ C::url($p['image']) }}" alt="{{ $p['alt'] }}" loading="lazy"></div>@endforeach
+  </div>
+  @if ($prog['note'])<p class="fine-l">{{ $prog['note'] }}</p>@endif
+</div></section>
+@endif
+
+@if ($show('facilities'))
+<section id="facilities"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $fac['eyebrow'] }}</p><h2 class="h2">{{ $fac['title'] }}</h2><p class="lead">{{ $fac['text'] }}</p></div>
+  @if ($fac['image'])<img class="photo wide reveal" src="{{ C::url($fac['image']) }}" alt="Fasilitas Bale Haven" loading="lazy">@endif
+  <div class="fgrid">
+    @foreach ($fac['items'] as $f)
+      <figure class="reveal"><div class="media-frame"><img src="{{ C::url($f['image']) }}" alt="{{ $f['name'] }}" loading="lazy"></div><figcaption><b>{{ $f['name'] }}</b><span>{{ $f['phase'] }}</span></figcaption></figure>
+    @endforeach
+  </div>
+</div></section>
+@endif
+
+@if ($show('floorplan') && count($fp['plans']))
+<section id="floorplan" class="alt"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $fp['eyebrow'] }}</p><h2 class="h2">{{ $fp['title'] }}</h2><p class="lead">{{ $fp['text'] }}</p></div>
+  <div class="chips" role="tablist">
+    @foreach ($fp['plans'] as $i => $p)<button type="button" role="tab" class="chip {{ $i === 0 ? 'on' : '' }}" data-tab="plan{{ $i }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}">{{ $p['name'] }}</button>@endforeach
+  </div>
+  @foreach ($fp['plans'] as $i => $p)
+    <img class="photo wide tabp" id="plan{{ $i }}" data-group="plan" src="{{ C::url($p['image']) }}" alt="Denah {{ $p['name'] }}" loading="lazy" @if ($i) hidden @endif>
+  @endforeach
+</div></section>
+@endif
+
+@if ($show('gallery'))
+<section id="gallery"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $gal['eyebrow'] }}</p><h1 class="h2">{{ $gal['title'] }}</h1></div>
+  <div class="ggrid">
+    @foreach ($gal['items'] as $g)
+      <figure class="reveal"><div class="media-frame"><img src="{{ C::url($g['image']) }}" alt="{{ $g['title'] }}" loading="lazy"></div><figcaption>{{ $g['title'] }}</figcaption></figure>
+    @endforeach
+  </div>
+  @if ($gal['note'])<p class="fine-l">{{ $gal['note'] }}</p>@endif
+
+  @if (count($gal['videos']))
+  <div class="section-head" style="margin-top:56px"><p class="eyebrow">{{ $gal['v_eyebrow'] }}</p><h2 class="h2">{{ $gal['v_title'] }}</h2><p class="lead">{{ $gal['v_text'] }}</p></div>
+  <div class="chips" role="tablist">
+    @foreach ($gal['videos'] as $i => $v)<button type="button" role="tab" class="chip {{ $i === 0 ? 'on' : '' }}" data-tab="vid{{ $i }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}">{{ $v['title'] }}</button>@endforeach
+  </div>
+  @foreach ($gal['videos'] as $i => $v)
+    <div class="vid tabp" id="vid{{ $i }}" data-group="vid" @if ($i) hidden @endif>
+      <iframe title="{{ $v['title'] }}" data-src="{{ C::embed($v['url']) }}" allow="autoplay; fullscreen"></iframe>
+    </div>
+  @endforeach
+  @endif
+</div></section>
+@endif
+
+@if ($show('roi'))
+<section id="roi" class="alt"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $roi['eyebrow'] }}</p><h1 class="h2">{{ $roi['title'] }}</h1></div>
+  @if ($roiUnits->count())
+  <div class="roi reveal" id="roicalc">
+    <div class="calc">
+      <label>{{ $roi['unit_label'] }}<select data-unit></select></label>
+      <label>{{ $roi['floor_label'] }}<select data-floor></select></label>
+      <label>{{ $roi['occupancy_label'] }}: <b class="num" data-occ-l>65%</b><input type="range" data-occ min="65" max="85" step="1" value="65"></label>
+      <dl class="out">
+        <div><dt>{{ $roi['price_label'] }}</dt><dd class="num" data-o="price"></dd></div>
+        <div><dt>{{ $roi['month_label'] }}</dt><dd class="num" data-o="month"></dd></div>
+        <div><dt>{{ $roi['yield_label'] }}</dt><dd class="num" data-o="yield"></dd></div>
+      </dl>
+    </div>
+    <div class="kpi">
+      <div><span>{{ $roi['year_label'] }}</span><b class="num" data-o="year"></b></div>
+      <div><span>{{ $roi['bep_label'] }}</span><b class="num" data-o="bep"></b></div>
+      <div><span>Tahun 1 (jaminan {{ $roi['guarantee_pct'] }}%)</span><b class="num" data-o="y1"></b></div>
+      <div><span>Kumulatif {{ $roi['lease_years'] }} tahun</span><b class="num" data-o="cum"></b></div>
+    </div>
+  </div>
+  <div class="chart reveal" id="roichart" role="img" aria-label="Grafik pendapatan kumulatif per tahun"></div>
+  <p class="fine-l">{{ $roi['note'] }}</p>
+
+  <h3 style="margin-top:40px">{{ $roi['matrix_title'] }}</h3>
+  <div class="tscroll"><table class="sum">
+    <thead><tr><th>Tipe</th><th>65%</th><th>75%</th><th>80%</th><th>85%</th></tr></thead>
+    <tbody>@foreach ($roiUnits as $u)<tr><td>{{ $u->label }}</td>@foreach ([65, 75, 80, 85] as $o)<td class="num">{{ isset($u->roi[$o]) ? $jt($u->roi[$o]) : '–' }}</td>@endforeach</tr>@endforeach</tbody>
+  </table></div>
+  <p class="fine-l">{{ $roi['matrix_note'] }}</p>
+  @else
+  <p>{{ $roi['empty'] }}</p>
+  <p class="unit-page-link"><a class="btn btn-dark" href="{{ route('contact') }}">Hubungi Kami</a></p>
+  @endif
+</div></section>
+@endif
+
+@if ($show('market'))
+<section id="market"><div class="wrap split">
+  <div class="reveal"><p class="eyebrow">{{ $mkt['eyebrow'] }}</p><h2 class="h2">{{ $mkt['title'] }}</h2><p class="lead">{{ $mkt['text'] }}</p><p class="fine-l">{{ $mkt['note'] }}</p></div>
+  <div class="bigstat reveal"><b class="num">{{ $mkt['stat'] }}</b><span>{{ $mkt['stat_label'] }}</span></div>
+</div></section>
+@endif
+
+@if ($show('developer'))
+<section id="developer" class="alt"><div class="wrap split">
+  <div class="reveal">
+    <p class="eyebrow">{{ $dev['eyebrow'] }}</p>
+    @if ($dev['logo'])<img class="dev-logo" src="{{ C::url($dev['logo']) }}" alt="{{ $dev['title'] }}">@endif
+    <h2 class="h2">{{ $dev['title'] }}</h2><p class="lead">{{ $dev['text'] }}</p>
+    <ul class="port">
+      @foreach ($dev['portfolio'] as $p)<li><a href="{{ $p['url'] }}" target="_blank" rel="noopener"><b>{{ $p['name'] }}</b><span>{{ $p['desc'] }}</span></a></li>@endforeach
+    </ul>
+    <p class="fine-l">{{ $dev['note'] }}</p>
+    <p class="fine-l"><b>Kantor:</b> <a href="{{ $dev['address_url'] }}" target="_blank" rel="noopener">{{ $dev['address'] }}</a>
+      @if ($dev['website']) · <a href="{{ $dev['website'] }}" target="_blank" rel="noopener">Website</a>@endif</p>
+  </div>
+  <div class="reveal">@if ($dev['office'])<img class="photo" src="{{ C::url($dev['office']) }}" alt="Kantor {{ $dev['title'] }}" loading="lazy">@endif</div>
+</div></section>
+@endif
+
+@if ($show('management'))
+<section id="management"><div class="wrap">
+  <div class="section-head reveal"><p class="eyebrow">{{ $mgmt['eyebrow'] }}</p><h2 class="h2">{{ $mgmt['title'] }}</h2><p class="lead">{{ $mgmt['text'] }}</p></div>
+  <div class="feat four reveal">@foreach ($mgmt['items'] as $f)<div><b>{{ $f['title'] }}</b><span>{{ $f['text'] }}</span></div>@endforeach</div>
+  <p class="fine-l">{{ $mgmt['note'] }}</p>
+</div></section>
+@endif
+
+@if ($show('inquiry'))
+<section id="inquiry" class="inquiry"><div class="wrap split">
+  <div>
+    <p class="eyebrow">{{ $inq['eyebrow'] }}</p>
+    <h1 class="h2">{{ $inq['title'] }}</h1>
+    <p class="lead">{{ $inq['text'] }}</p>
+  </div>
+  <form class="form reveal" method="POST" action="{{ route('inquiry.store') }}" data-inquiry novalidate>
+    @csrf
+    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    @foreach (['utm_source','utm_campaign','utm_content','ad_code','fbclid','gclid'] as $k)
+      <input type="hidden" name="{{ $k }}" data-track="{{ $k }}" value="{{ old($k) }}">
+    @endforeach
+
+    <div class="row">
+      <div class="field @error('name') err @enderror"><label for="name">{{ $inq['name_label'] }}</label>
+        <input id="name" name="name" value="{{ old('name') }}" autocomplete="name" required>
+        @error('name')<div class="err-msg">{{ $message }}</div>@enderror</div>
+      <div class="field @error('whatsapp') err @enderror"><label for="wa">{{ $inq['whatsapp_label'] }}</label>
+        <input id="wa" name="whatsapp" type="tel" inputmode="tel" placeholder="{{ $contact['wa_label'] }}" value="{{ old('whatsapp') }}" autocomplete="tel" required>
+        @error('whatsapp')<div class="err-msg">{{ $message }}</div>@enderror</div>
+    </div>
+
+    <fieldset class="field optset @error('purpose') err @enderror"><legend>{{ $inq['purpose_label'] }}</legend>
+      <div class="opts">@foreach ($inq['purposes'] as $option) @php $o = $option['label']; @endphp<label class="opt"><input type="radio" name="purpose" value="{{ $o }}" @checked(old('purpose') === $o)><span>{{ $o }}</span></label>@endforeach</div>
+      @error('purpose')<div class="err-msg">{{ $message }}</div>@enderror</fieldset>
+
+    <div class="field @error('unit_interest') err @enderror"><label for="unit">{{ $inq['unit_label'] }}</label>
+      <select id="unit" name="unit_interest" required>
+        <option value="" @selected(! old('unit_interest', request('unit'))) disabled>{{ $inq['unit_placeholder'] }}</option>
+        @foreach ($units as $u)<option @selected(old('unit_interest', request('unit')) === $u->label)>{{ $u->label }}</option>@endforeach
+      </select>
+      @error('unit_interest')<div class="err-msg">{{ $message }}</div>@enderror</div>
+
+    @if (count($inq['budgets']))
+    <fieldset class="field optset @error('budget') err @enderror"><legend>{{ $inq['budget_label'] }} <i>(opsional)</i></legend>
+      <div class="opts">@foreach ($inq['budgets'] as $option) @php $o = $option['label']; @endphp<label class="opt"><input type="radio" name="budget" value="{{ $o }}" @checked(old('budget') === $o)><span>{{ $o }}</span></label>@endforeach</div>
+      @error('budget')<div class="err-msg">{{ $message }}</div>@enderror</fieldset>
+    @endif
+
+    @if (count($inq['timelines']))
+    <fieldset class="field optset @error('timeline') err @enderror"><legend>{{ $inq['timeline_label'] }} <i>(opsional)</i></legend>
+      <div class="opts">@foreach ($inq['timelines'] as $option) @php $o = $option['label']; @endphp<label class="opt"><input type="radio" name="timeline" value="{{ $o }}" @checked(old('timeline') === $o)><span>{{ $o }}</span></label>@endforeach</div>
+      @error('timeline')<div class="err-msg">{{ $message }}</div>@enderror</fieldset>
+    @endif
+
+    <label class="check"><input type="checkbox" name="privacy_consent" value="1" @checked(old('privacy_consent'))>
+      <span>{{ $inq['consent'] }} <a href="{{ route('privacy') }}" target="_blank">Kebijakan Privasi</a>.</span></label>
+    @error('privacy_consent')<div class="err-msg" style="margin:-14px 0 16px">{{ $message }}</div>@enderror
+
+    <button class="btn btn-dark" type="submit">{{ $inq['button'] }}</button>
+    <p class="fine">{{ $inq['privacy_note'] }}</p>
+  </form>
+</div></section>
+@endif
+@endsection
+
+@push('scripts')
+@php
+  $bh = [
+    'units' => $units->map(fn ($u) => ['label' => $u->label, 'floors' => $u->floors ?? [], 'roi' => $u->roi ?: null])->values()->all(),
+    'pay' => ['bf' => (float) $pay['booking_fee'], 'p1' => (float) $pay['pct1'], 'p2' => (float) $pay['pct2'], 'p3' => (float) $pay['pct3']],
+    'roi' => ['g' => (float) $roi['guarantee_pct'], 'years' => (int) $roi['lease_years']],
+  ];
+@endphp
+<script>window.BH = @json($bh);</script>
+@endpush
