@@ -14,7 +14,7 @@
 
   document.querySelectorAll('form[data-inquiry]').forEach((f) => f.addEventListener('submit', () => {
     const b = f.querySelector('button[type=submit]');
-    b.disabled = true; b.textContent = 'Mengirim…';
+    b.disabled = true; b.textContent = (window.BH && BH.t.sending) || 'Mengirim…';
   }));
 })();
 
@@ -26,6 +26,23 @@
     burger.addEventListener('click', () => set(!nav.classList.contains('open')));
     nav.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
   }
+
+  // Menu bahasa: tutup saat klik di luar atau tekan Escape
+  const lang = document.querySelector('details.lang');
+  if (lang) {
+    document.addEventListener('click', (e) => { if (!lang.contains(e.target)) lang.open = false; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lang.open) { lang.open = false; lang.querySelector('summary').focus(); } });
+  }
+
+  // Reels: iframe/video dimuat setelah tombol putar ditekan
+  document.querySelectorAll('[data-reel]').forEach((card) => card.querySelector('button').addEventListener('click', () => {
+    const el = document.createElement(card.dataset.kind === 'video' ? 'video' : 'iframe');
+    el.src = card.dataset.reel;
+    if (el.tagName === 'VIDEO') { el.controls = true; el.autoplay = true; el.playsInline = true; } else { el.allow = 'autoplay; fullscreen'; el.setAttribute('allowfullscreen', ''); el.loading = 'lazy'; }
+    el.title = card.dataset.title;
+    card.querySelector('.reel-frame').replaceChildren(el);
+    card.classList.add('playing');
+  }));
 
   // Filter kategori unit
   document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
@@ -56,6 +73,7 @@
   }));
 
   const BH = window.BH; if (!BH) return;
+  const T = BH.t;
   const rp = (v) => 'Rp' + Math.round(v).toLocaleString('id-ID');
   const jt = (v) => 'Rp' + (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
   const fill = (root, units) => {
@@ -107,11 +125,11 @@
       const y1 = p * BH.roi.g / 100, cum = y1 + (L - 1) * net, bep = net ? p / net : 0;
       roi.querySelector('[data-occ-l]').textContent = o + '%';
       out(roi, 'price', rp(p)); out(roi, 'month', rp(net / 12)); out(roi, 'yield', (net / p * 100).toFixed(1).replace('.', ',') + '%');
-      out(roi, 'year', rp(net)); out(roi, 'bep', bep ? bep.toFixed(1).replace('.', ',') + ' tahun' : '–');
+      out(roi, 'year', rp(net)); out(roi, 'bep', bep ? T.years.replace(':n', bep.toFixed(1).replace('.', ',')) : '–');
       out(roi, 'y1', jt(y1)); out(roi, 'cum', jt(cum));
       const vals = Array.from({ length: L }, (_, i) => y1 + i * net), max = vals[L - 1] || 1;
-      chart.innerHTML = vals.map((v, i) => '<i class="' + (v >= p ? 'ok' : '') + '" style="height:' + Math.max(3, v / max * 100) + '%" title="Tahun ' + (i + 1) + ': ' + jt(v) + '"></i>').join('')
-        + '<b class="line" style="bottom:' + Math.min(100, p / max * 100) + '%"><span>Harga unit — BEP</span></b>';
+      chart.innerHTML = vals.map((v, i) => '<i class="' + (v >= p ? 'ok' : '') + '" style="height:' + Math.max(3, v / max * 100) + '%"       title="' + T.year.replace(':n', i + 1) + ': ' + jt(v) + '"></i>').join('')
+              + '<b class="line" style="bottom:' + Math.min(100, p / max * 100) + '%"><span>' + T.bep + '</span></b>';
     };
     roi.addEventListener('calc', run); occ.addEventListener('input', run); run();
   }

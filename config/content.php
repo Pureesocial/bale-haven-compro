@@ -83,6 +83,15 @@ return [
                         ['title' => 'Investment & Payment', 'text' => 'Investasi properti di Bali tanpa repot urus operasional harian sendiri.', 'url' => 'https://www.instagram.com/balehaven/', 'image' => ''],
                     ],
                 ],
+                'reels' => [
+                    'type' => 'list', 'label' => 'Video Reels',
+                    'fields' => [
+                        'title' => ['type' => 'text', 'label' => 'Judul reel'],
+                        'url' => ['type' => 'url', 'label' => 'Link reel Instagram (atau file .mp4)'],
+                        'image' => ['type' => 'image', 'label' => 'Cover (opsional)'],
+                    ],
+                    'default' => [],
+                ],
             ],
         ],
 
@@ -412,7 +421,7 @@ return [
                 'hours' => ['type' => 'text', 'label' => 'Jam layanan', 'default' => 'Senin–Minggu, 09.00–21.00 WITA'],
                 'instagram' => ['type' => 'url', 'label' => 'Instagram', 'default' => 'https://www.instagram.com/balehaven/'],
                 'facebook' => ['type' => 'url', 'label' => 'Facebook', 'default' => 'https://www.facebook.com/balehavenapartment.kuta/'],
-                'tiktok' => ['type' => 'url', 'label' => 'TikTok', 'default' => 'https://www.tiktok.com/@balehaven'],
+                'linkedin' => ['type' => 'url', 'label' => 'LinkedIn', 'default' => 'https://www.linkedin.com/company/balehaven/'],
                 'about' => ['type' => 'textarea', 'label' => 'Teks tentang di footer', 'default' => 'Investasi apartemen leasehold 28 tahun di jantung Kuta, Bali. Dikembangkan oleh PT Kizuna Jepang Indonesia.'],
                 'copyright' => ['type' => 'text', 'label' => 'Hak cipta', 'default' => 'Bale Haven of Kuta — PT Kizuna Jepang Indonesia. Seluruh hak cipta dilindungi.'],
                 'disclaimer' => ['type' => 'text', 'label' => 'Disclaimer', 'default' => 'Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil.'],

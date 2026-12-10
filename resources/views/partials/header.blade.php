@@ -1,14 +1,26 @@
-@php($m = \App\Support\Content::group('menu'))
+@php
+  $m = \App\Support\Content::group('menu');
+  $locales = \App\Http\Middleware\SetLocale::LOCALES;
+  $current = app()->getLocale();
+@endphp
 <header class="bh-head">
   <div class="bh-nav">
-    <a class="bh-logo" href="{{ route('home') }}" aria-label="Bale Haven Apartments"><img src="{{ \App\Support\Content::url($m['logo']) }}" alt="Bale Haven Apartments — Kuta, Bali"></a>
-    <nav id="mainnav" class="bh-links" aria-label="Menu utama">
+    <a class="bh-logo" href="{{ route('home') }}" aria-label="Bale Haven Apartments"><img src="{{ \App\Support\Content::url($m['logo']) }}" alt="Bale Haven Apartments - Kuta, Bali"></a>
+    <nav id="mainnav" class="bh-links" aria-label="{{ __('Menu utama') }}">
       @foreach ($m['nav'] as $n)
         @if (! empty($n['show']))<a href="{{ \App\Support\Content::navigationUrl($n['anchor']) }}">{{ $n['label'] }}</a>@endif
       @endforeach
       <a class="bh-cta-m" href="{{ route('contact') }}">{{ $m['cta_label'] }}</a>
     </nav>
     <a class="bh-cta" href="{{ route('contact') }}">{{ $m['cta_label'] }}</a>
-    <button class="bh-burger" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="mainnav"><span></span><span></span><span></span></button>
+    <details class="lang">
+      <summary aria-label="{{ __('Pilih bahasa') }}">{!! \App\Support\Content::icon('world') !!}<span>{{ strtoupper($current) }}</span></summary>
+      <ul>
+        @foreach ($locales as $code => $name)
+          <li><a href="{{ route('lang', $code) }}" lang="{{ $code }}" hreflang="{{ $code }}" @if ($code === $current) aria-current="true" @endif>{{ $name }}</a></li>
+        @endforeach
+      </ul>
+    </details>
+    <button class="bh-burger" type="button" aria-label="{{ __('Buka menu') }}" aria-expanded="false" aria-controls="mainnav"><span></span><span></span><span></span></button>
   </div>
 </header>

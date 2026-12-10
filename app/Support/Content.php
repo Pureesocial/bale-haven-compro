@@ -19,7 +19,20 @@ class Content
     }
 
     // Nilai tersimpan menimpa default; field yang belum pernah disimpan memakai default.
-    public static function group(string $group): array
+    // $translate=false mengembalikan nilai asli (Indonesia), untuk validasi dan penyimpanan data.
+    public static function group(string $group, bool $translate = true): array
+    {
+        $data = self::raw($group);
+
+        return $translate && app()->getLocale() !== 'id' ? self::translate($data) : $data;
+    }
+
+    private static function translate(array $data): array
+    {
+        return array_map(fn ($v) => is_array($v) ? self::translate($v) : (is_string($v) && $v !== '' ? __($v) : $v), $data);
+    }
+
+    private static function raw(string $group): array
     {
         if (! isset(self::$cache[$group])) {
             $saved = [];
@@ -54,6 +67,21 @@ class Content
         $routes = ['units' => 'units', 'roi' => 'roi', 'gallery' => 'gallery', 'inquiry' => 'contact'];
 
         return isset($routes[$anchor]) ? route($routes[$anchor]) : route('home').'#'.$anchor;
+    }
+
+    public static function icon(string $name): string
+    {
+        $file = resource_path("icons/$name.svg");
+
+        return is_file($file) ? preg_replace('~\s+(width|height|class)="[^"]*"~', '', file_get_contents($file)) : '';
+    }
+
+    // Link reel Instagram menjadi URL embed; null bila bukan link Instagram.
+    public static function reelEmbed(?string $url): ?string
+    {
+        return preg_match('~instagram\.com/(?:[\w.]+/)?(reel|reels|p|tv)/([\w-]+)~', (string) $url, $m)
+            ? 'https://www.instagram.com/'.($m[1] === 'reels' ? 'reel' : $m[1]).'/'.$m[2].'/embed'
+            : null;
     }
 
     // Mengubah link Drive/YouTube menjadi URL embed.

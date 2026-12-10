@@ -6,6 +6,7 @@
   $fac = C::group('facilities'); $fp = C::group('floorplan'); $gal = C::group('gallery'); $roi = C::group('roi');
   $mkt = C::group('market'); $dev = C::group('developer'); $mgmt = C::group('management'); $inq = C::group('inquiry');
   $contact = C::group('contact'); $hide = array_map('trim', explode(',', C::group('menu')['hidden_sections']));
+  $inqRaw = C::group('inquiry', false);
   $section = $section ?? null;
   $show = fn (string $id) => $section !== null
     ? $section === $id
@@ -20,7 +21,7 @@
 @section('title', strip_tags(match ($section) {
   'units' => $uh['title'], 'roi' => $roi['title'], 'gallery' => $gal['title'],
   'inquiry' => $inq['title'], default => $hero['title'],
-}).' — Bale Haven')
+}).' - Bale Haven')
 @section('content')
 
 @if ($section === null)
@@ -31,7 +32,7 @@
   })();
 </script>
 <section class="hero" id="top">
-  <div class="hero-bg"><img src="{{ C::url($hero['image']) }}" alt="Tampak Bale Haven of Kuta"></div>
+  <div class="hero-bg"><img src="{{ C::url($hero['image']) }}" alt="{{ __('Tampak Bale Haven of Kuta') }}"></div>
   <div class="wrap hero-in">
     <p class="hero-tag">{{ $hero['tag'] }}</p>
     <h1>{{ $hero['title'] }}</h1>
@@ -52,9 +53,11 @@
 </section>
 @endif
 
-@if ($show('instagram') && count($ig['items']))
+@php $reels = collect($ig['reels'] ?? [])->filter(fn ($r) => ! empty($r['url']))->values(); @endphp
+@if ($show('instagram') && (count($ig['items']) || $reels->count()))
 <section class="ig" id="instagram"><div class="wrap">
   <div class="ig-head"><h2 class="h3">{{ $ig['title'] }}</h2><a href="{{ $ig['url'] }}" target="_blank" rel="noopener">{{ $ig['handle'] }}</a></div>
+  @if (count($ig['items']))
   <div class="ig-grid">
     @foreach ($ig['items'] as $it)
       <a class="ig-card" href="{{ $it['url'] ?: $ig['url'] }}" target="_blank" rel="noopener">
@@ -63,6 +66,36 @@
       </a>
     @endforeach
   </div>
+  @endif
+  @if ($reels->count())
+  <h3 class="reels-title">{{ __('Reels terbaru') }}</h3>
+  <div class="reels">
+    @foreach ($reels as $r)
+      @php
+        $embed = C::reelEmbed($r['url']);
+        $video = ! $embed && preg_match('~\.(mp4|webm)(\?|$)~i', $r['url']);
+        $label = $r['title'] ?: $ig['handle'];
+      @endphp
+      @if ($embed || $video)
+      <figure class="reel" data-reel="{{ $embed ?: C::url($r['url']) }}" data-kind="{{ $video ? 'video' : 'frame' }}" data-title="{{ $label }}">
+        <div class="reel-frame">
+          @if ($r['image'])<img src="{{ C::url($r['image']) }}" alt="" loading="lazy">@endif
+          <button type="button" aria-label="{{ __('Putar :title', ['title' => $label]) }}"><span class="reel-play">{!! C::icon('player-play') !!}</span></button>
+        </div>
+        <figcaption><b>{{ $label }}</b><a href="{{ $r['url'] }}" target="_blank" rel="noopener">{{ __('Buka di Instagram') }}</a></figcaption>
+      </figure>
+      @else
+      <figure class="reel">
+        <a class="reel-frame" href="{{ $r['url'] }}" target="_blank" rel="noopener" aria-label="{{ $label }}">
+          @if ($r['image'])<img src="{{ C::url($r['image']) }}" alt="" loading="lazy">@endif
+          <span class="reel-play">{!! C::icon('brand-instagram') !!}</span>
+        </a>
+        <figcaption><b>{{ $label }}</b></figcaption>
+      </figure>
+      @endif
+    @endforeach
+  </div>
+  @endif
 </div></section>
 @endif
 
@@ -85,8 +118,8 @@
   <div class="section-head reveal"><p class="eyebrow">{{ $loc['eyebrow'] }}</p><h2 class="h2">{{ $loc['title'] }}</h2><p class="lead">{{ $loc['text'] }}</p></div>
   <div class="split reveal">
     <div>
-      <img class="photo" src="{{ C::url($loc['map']) }}" alt="Peta lokasi Bale Haven" loading="lazy">
-      @if ($loc['maps_url'])<p style="margin-top:14px"><a class="btn btn-dark" href="{{ $loc['maps_url'] }}" target="_blank" rel="noopener">Buka di Google Maps</a></p>@endif
+      <img class="photo" src="{{ C::url($loc['map']) }}"       alt="{{ __('Peta lokasi Bale Haven') }}" loading="lazy">
+            @if ($loc['maps_url'])<p style="margin-top:14px"><a class="btn btn-dark" href="{{ $loc['maps_url'] }}" target="_blank" rel="noopener">{{ __('Buka di Google Maps') }}</a></p>@endif
     </div>
     <ul class="near">
       @foreach ($loc['places'] as $p)<li><span>{{ $p['name'] }}</span><b class="num">{{ $p['time'] }}</b></li>@endforeach
@@ -110,8 +143,8 @@
 <section id="units" class="alt"><div class="wrap">
   <div class="section-head reveal"><p class="eyebrow">{{ $uh['eyebrow'] }}</p>@if ($section === 'units')<h1 class="h2">{{ $uh['title'] }}</h1>@else<h2 class="h2">{{ $uh['title'] }}</h2>@endif<p class="lead">{{ $uh['text'] }}</p></div>
   @if ($cats->count() > 1)
-  <div class="chips" role="group" aria-label="Filter tipe unit">
-    <button type="button" class="chip on" data-filter="*">Semua</button>
+  <div class="chips" role="group"   aria-label="{{ __('Filter tipe unit') }}">
+      <button type="button" class="chip on" data-filter="*">{{ __('Semua') }}</button>
     @foreach ($cats as $cat)<button type="button" class="chip" data-filter="{{ $cat }}">{{ $cat }}</button>@endforeach
   </div>
   @endif
@@ -140,13 +173,13 @@
           <p class="uprice num">{{ $u->price_label }}</p>
           @if ($u->description)<p class="udesc">{{ $u->description }}</p>@endif
           @if ($u->floors)
-          <table class="mini"><thead><tr><th>Lantai</th><th>Harga</th>@if ($uh['show_stock'])<th>Total</th><th>Sisa</th>@endif</tr></thead><tbody>
+          <table class="mini"><thead><tr><th>{{ __('Lantai') }}</th><th>{{ __('Harga') }}</th>@if ($uh['show_stock'])<th>{{ __('Total') }}</th><th>{{ __('Sisa') }}</th>@endif</tr></thead><tbody>
             @foreach ($u->floors as $f)<tr><td>{{ $f['floor'] }}</td><td class="num">{{ $jt($f['price']) }}</td>@if ($uh['show_stock'])<td class="num">{{ $f['total'] }}</td><td class="num">{{ $f['remaining'] }}</td>@endif</tr>@endforeach
           </tbody></table>
           @endif
           @if ($uh['show_stock'])
-            <p class="ustock"><span class="pill ok">{{ $left }} unit tersisa</span>
-              @if ($u->booked_units || $u->contracted_units)<span class="pill">Sudah Booking: {{ $u->booked_units }} · Sudah Kontrak: {{ $u->contracted_units }}</span>@endif</p>
+            <p class="ustock">            <span class="pill ok">{{ __(':n unit tersisa', ['n' => $left]) }}</span>
+                          @if ($u->booked_units || $u->contracted_units)<span class="pill">{{ __('Sudah Booking: :b · Sudah Kontrak: :c', ['b' => $u->booked_units, 'c' => $u->contracted_units]) }}</span>@endif</p>
           @endif
           <a class="btn btn-dark" href="{{ route('contact', ['unit' => $u->label]) }}">{{ $uh['cta'] }}</a>
         </div>
@@ -156,7 +189,7 @@
 
   @if ($uh['show_stock'])
   <div class="tscroll"><table class="sum">
-    <thead><tr><th>Tipe</th><th>Total</th>@foreach ($floorNames as $fn)<th>{{ $fn }}</th>@endforeach<th>Booking</th><th>Kontrak</th><th>Tersedia</th></tr></thead>
+    <thead><tr><th>{{ __('Tipe') }}</th><th>{{ __('Total') }}</th>@foreach ($floorNames as $fn)<th>{{ $fn }}</th>@endforeach<th>{{ __('Booking') }}</th><th>{{ __('Kontrak') }}</th><th>{{ __('Tersedia') }}</th></tr></thead>
     <tbody>
     @foreach ($units as $u)
       <tr><td>{{ $u->label }}</td><td class="num">{{ $u->total_units }}</td>
@@ -164,9 +197,9 @@
         <td class="num">{{ $u->booked_units }}</td><td class="num">{{ $u->contracted_units }}</td><td class="num"><b>{{ collect($u->floors)->sum('remaining') }}</b></td></tr>
     @endforeach
     </tbody>
-    <tfoot><tr><td>Total Fase 1</td><td class="num">{{ $units->sum('total_units') }}</td><td colspan="{{ $floorNames->count() }}"></td><td class="num">{{ $units->sum('booked_units') }}</td><td class="num">{{ $units->sum('contracted_units') }}</td><td class="num">{{ $units->sum(fn ($u) => collect($u->floors)->sum('remaining')) }}</td></tr></tfoot>
+    <tfoot><tr><td>{{ __('Total Fase 1') }}</td><td class="num">{{ $units->sum('total_units') }}</td><td colspan="{{ $floorNames->count() }}"></td><td class="num">{{ $units->sum('booked_units') }}</td><td class="num">{{ $units->sum('contracted_units') }}</td><td class="num">{{ $units->sum(fn ($u) => collect($u->floors)->sum('remaining')) }}</td></tr></tfoot>
   </table></div>
-  <p class="fine-l">Sudah Booking: {{ $units->sum('booked_units') }} unit · Sudah Kontrak: {{ $units->sum('contracted_units') }} unit. Total unit Fase 1: {{ $units->sum('total_units') }}.</p>
+  <p class="fine-l">{{ __('Sudah Booking: :b unit · Sudah Kontrak: :c unit. Total unit Fase 1: :t.', ['b' => $units->sum('booked_units'), 'c' => $units->sum('contracted_units'), 't' => $units->sum('total_units')]) }}</p>
   @endif
   @if ($section === null)<p class="unit-page-link"><a class="btn btn-dark" href="{{ route('units') }}">{{ $uh['page_cta'] }}</a></p>@endif
 </div></section>
@@ -176,19 +209,19 @@
 <section id="payment"><div class="wrap split">
   <div class="reveal"><p class="eyebrow">{{ $pay['eyebrow'] }}</p><h2 class="h2">{{ $pay['title'] }}</h2><p class="lead">{{ $pay['text'] }}</p>
     <ol class="pplan">
-      <li><i class="pp-n">1</i><div class="pp-w">Booking fee</div><div class="pp-v num">{{ $rp($pay['booking_fee']) }}</div><div class="pp-d">{{ $pay['description1'] }}</div></li>
+      <li><i class="pp-n">1</i><div class="pp-w">{{ __('Booking fee') }}</div><div class="pp-v num">{{ $rp($pay['booking_fee']) }}</div><div class="pp-d">{{ $pay['description1'] }}</div></li>
       <li><i class="pp-n">2</i><div class="pp-w">{{ $pay['when2'] }}</div><div class="pp-v">{{ $pay['pct1'] }}%</div><div class="pp-d">{{ $pay['description2'] }}</div></li>
       <li><i class="pp-n">3</i><div class="pp-w">{{ $pay['when3'] }}</div><div class="pp-v">{{ $pay['pct2'] }}%</div><div class="pp-d">{{ $pay['description3'] }}</div></li>
       <li><i class="pp-n">4</i><div class="pp-w">{{ $pay['when4'] }}</div><div class="pp-v">{{ $pay['pct3'] }}%</div><div class="pp-d">{{ $pay['description4'] }}</div></li>
     </ol>
   </div>
   <div class="calc reveal" id="paycalc">
-    <h3>Simulasi Pembayaran</h3>
-    <label>Tipe unit<select data-unit></select></label>
-    <label>Lantai<select data-floor></select></label>
+    <h3>{{ __('Simulasi Pembayaran') }}</h3>
+    <label>{{ __('Tipe unit') }}<select data-unit></select></label>
+    <label>{{ __('Lantai') }}<select data-floor></select></label>
     <dl class="out">
-      <div><dt>Harga unit</dt><dd class="num" data-o="price"></dd></div>
-      <div><dt>Booking fee</dt><dd class="num" data-o="bf"></dd></div>
+      <div><dt>{{ __('Harga unit') }}</dt><dd class="num" data-o="price"></dd></div>
+      <div><dt>{{ __('Booking fee') }}</dt><dd class="num" data-o="bf"></dd></div>
       <div><dt>{{ $pay['when2'] }} ({{ $pay['pct1'] }}% − BF)</dt><dd class="num" data-o="p1"></dd></div>
       <div><dt>{{ $pay['when3'] }} ({{ $pay['pct2'] }}%)</dt><dd class="num" data-o="p2"></dd></div>
       <div><dt>{{ $pay['when4'] }} ({{ $pay['pct3'] }}%)</dt><dd class="num" data-o="p3"></dd></div>
@@ -214,7 +247,7 @@
 @if ($show('facilities'))
 <section id="facilities"><div class="wrap">
   <div class="section-head reveal"><p class="eyebrow">{{ $fac['eyebrow'] }}</p><h2 class="h2">{{ $fac['title'] }}</h2><p class="lead">{{ $fac['text'] }}</p></div>
-  @if ($fac['image'])<img class="photo wide reveal" src="{{ C::url($fac['image']) }}" alt="Fasilitas Bale Haven" loading="lazy">@endif
+  @if ($fac['image'])<img class="photo wide reveal" src="{{ C::url($fac['image']) }}" alt="{{ __('Fasilitas Bale Haven') }}" loading="lazy">@endif
   <div class="fgrid">
     @foreach ($fac['items'] as $f)
       <figure class="reveal"><div class="media-frame"><img src="{{ C::url($f['image']) }}" alt="{{ $f['name'] }}" loading="lazy"></div><figcaption><b>{{ $f['name'] }}</b><span>{{ $f['phase'] }}</span></figcaption></figure>
@@ -230,7 +263,7 @@
     @foreach ($fp['plans'] as $i => $p)<button type="button" role="tab" class="chip {{ $i === 0 ? 'on' : '' }}" data-tab="plan{{ $i }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}">{{ $p['name'] }}</button>@endforeach
   </div>
   @foreach ($fp['plans'] as $i => $p)
-    <img class="photo wide tabp" id="plan{{ $i }}" data-group="plan" src="{{ C::url($p['image']) }}" alt="Denah {{ $p['name'] }}" loading="lazy" @if ($i) hidden @endif>
+    <img class="photo wide tabp" id="plan{{ $i }}" data-group="plan" src="{{ C::url($p['image']) }}" alt="{{ __('Denah :name', ['name' => $p['name']]) }}" loading="lazy" @if ($i) hidden @endif>
   @endforeach
 </div></section>
 @endif
@@ -277,22 +310,22 @@
     <div class="kpi">
       <div><span>{{ $roi['year_label'] }}</span><b class="num" data-o="year"></b></div>
       <div><span>{{ $roi['bep_label'] }}</span><b class="num" data-o="bep"></b></div>
-      <div><span>Tahun 1 (jaminan {{ $roi['guarantee_pct'] }}%)</span><b class="num" data-o="y1"></b></div>
-      <div><span>Kumulatif {{ $roi['lease_years'] }} tahun</span><b class="num" data-o="cum"></b></div>
+      <div>      <span>{{ __('Tahun 1 (jaminan :p%)', ['p' => $roi['guarantee_pct']]) }}</span><b class="num" data-o="y1"></b></div>
+            <div><span>{{ __('Kumulatif :y tahun', ['y' => $roi['lease_years']]) }}</span><b class="num" data-o="cum"></b></div>
     </div>
   </div>
-  <div class="chart reveal" id="roichart" role="img" aria-label="Grafik pendapatan kumulatif per tahun"></div>
+  <div class="chart reveal" id="roichart" role="img" aria-label="{{ __('Grafik pendapatan kumulatif per tahun') }}"></div>
   <p class="fine-l">{{ $roi['note'] }}</p>
 
   <h3 style="margin-top:40px">{{ $roi['matrix_title'] }}</h3>
   <div class="tscroll"><table class="sum">
-    <thead><tr><th>Tipe</th><th>65%</th><th>75%</th><th>80%</th><th>85%</th></tr></thead>
+    <thead><tr><th>{{ __('Tipe') }}</th><th>65%</th><th>75%</th><th>80%</th><th>85%</th></tr></thead>
     <tbody>@foreach ($roiUnits as $u)<tr><td>{{ $u->label }}</td>@foreach ([65, 75, 80, 85] as $o)<td class="num">{{ isset($u->roi[$o]) ? $jt($u->roi[$o]) : '–' }}</td>@endforeach</tr>@endforeach</tbody>
   </table></div>
   <p class="fine-l">{{ $roi['matrix_note'] }}</p>
   @else
   <p>{{ $roi['empty'] }}</p>
-  <p class="unit-page-link"><a class="btn btn-dark" href="{{ route('contact') }}">Hubungi Kami</a></p>
+  <p class="unit-page-link"><a class="btn btn-dark" href="{{ route('contact') }}">{{ __('Hubungi Kami') }}</a></p>
   @endif
 </div></section>
 @endif
@@ -314,10 +347,10 @@
       @foreach ($dev['portfolio'] as $p)<li><a href="{{ $p['url'] }}" target="_blank" rel="noopener"><b>{{ $p['name'] }}</b><span>{{ $p['desc'] }}</span></a></li>@endforeach
     </ul>
     <p class="fine-l">{{ $dev['note'] }}</p>
-    <p class="fine-l"><b>Kantor:</b> <a href="{{ $dev['address_url'] }}" target="_blank" rel="noopener">{{ $dev['address'] }}</a>
-      @if ($dev['website']) · <a href="{{ $dev['website'] }}" target="_blank" rel="noopener">Website</a>@endif</p>
+    <p class="fine-l">    <b>{{ __('Kantor:') }}</b> <a href="{{ $dev['address_url'] }}" target="_blank" rel="noopener">{{ $dev['address'] }}</a>
+          @if ($dev['website']) · <a href="{{ $dev['website'] }}" target="_blank" rel="noopener">{{ __('Website') }}</a>@endif</p>
   </div>
-  <div class="reveal">@if ($dev['office'])<img class="photo" src="{{ C::url($dev['office']) }}" alt="Kantor {{ $dev['title'] }}" loading="lazy">@endif</div>
+  <div class="reveal">@if ($dev['office'])<img class="photo" src="{{ C::url($dev['office']) }}" alt="{{ __('Kantor :name', ['name' => $dev['title']]) }}" loading="lazy">@endif</div>
 </div></section>
 @endif
 
@@ -353,7 +386,7 @@
     </div>
 
     <fieldset class="field optset @error('purpose') err @enderror"><legend>{{ $inq['purpose_label'] }}</legend>
-      <div class="opts">@foreach ($inq['purposes'] as $option) @php $o = $option['label']; @endphp<label class="opt"><input type="radio" name="purpose" value="{{ $o }}" @checked(old('purpose') === $o)><span>{{ $o }}</span></label>@endforeach</div>
+      <div class="opts">@foreach ($inq['purposes'] as $k => $option) @php $o = $inqRaw['purposes'][$k]['label']; @endphp<label class="opt"><input type="radio" name="purpose" value="{{ $o }}" @checked(old('purpose') === $o)><span>{{ $option['label'] }}</span></label>@endforeach</div>
       @error('purpose')<div class="err-msg">{{ $message }}</div>@enderror</fieldset>
 
     <div class="field @error('unit_interest') err @enderror"><label for="unit">{{ $inq['unit_label'] }}</label>
@@ -364,19 +397,19 @@
       @error('unit_interest')<div class="err-msg">{{ $message }}</div>@enderror</div>
 
     @if (count($inq['budgets']))
-    <fieldset class="field optset @error('budget') err @enderror"><legend>{{ $inq['budget_label'] }} <i>(opsional)</i></legend>
-      <div class="opts">@foreach ($inq['budgets'] as $option) @php $o = $option['label']; @endphp<label class="opt"><input type="radio" name="budget" value="{{ $o }}" @checked(old('budget') === $o)><span>{{ $o }}</span></label>@endforeach</div>
+    <fieldset class="field optset @error('budget') err @enderror">    <legend>{{ $inq['budget_label'] }} <i>{{ __('(opsional)') }}</i></legend>
+          <div class="opts">@foreach ($inq['budgets'] as $k => $option) @php $o = $inqRaw['budgets'][$k]['label']; @endphp<label class="opt"><input type="radio" name="budget" value="{{ $o }}" @checked(old('budget') === $o)><span>{{ $option['label'] }}</span></label>@endforeach</div>
       @error('budget')<div class="err-msg">{{ $message }}</div>@enderror</fieldset>
     @endif
 
     @if (count($inq['timelines']))
-    <fieldset class="field optset @error('timeline') err @enderror"><legend>{{ $inq['timeline_label'] }} <i>(opsional)</i></legend>
-      <div class="opts">@foreach ($inq['timelines'] as $option) @php $o = $option['label']; @endphp<label class="opt"><input type="radio" name="timeline" value="{{ $o }}" @checked(old('timeline') === $o)><span>{{ $o }}</span></label>@endforeach</div>
+    <fieldset class="field optset @error('timeline') err @enderror">    <legend>{{ $inq['timeline_label'] }} <i>{{ __('(opsional)') }}</i></legend>
+          <div class="opts">@foreach ($inq['timelines'] as $k => $option) @php $o = $inqRaw['timelines'][$k]['label']; @endphp<label class="opt"><input type="radio" name="timeline" value="{{ $o }}" @checked(old('timeline') === $o)><span>{{ $option['label'] }}</span></label>@endforeach</div>
       @error('timeline')<div class="err-msg">{{ $message }}</div>@enderror</fieldset>
     @endif
 
     <label class="check"><input type="checkbox" name="privacy_consent" value="1" @checked(old('privacy_consent'))>
-      <span>{{ $inq['consent'] }} <a href="{{ route('privacy') }}" target="_blank">Kebijakan Privasi</a>.</span></label>
+      <span>{{ $inq['consent'] }} <a href="{{ route('privacy') }}" target="_blank">{{ __('Kebijakan Privasi') }}</a>.</span></label>
     @error('privacy_consent')<div class="err-msg" style="margin:-14px 0 16px">{{ $message }}</div>@enderror
 
     <button class="btn btn-dark" type="submit">{{ $inq['button'] }}</button>
@@ -389,6 +422,10 @@
 @push('scripts')
 @php
   $bh = [
+    'locale' => app()->getLocale(),
+    't' => [
+      'sending' => __('Mengirim…'), 'years' => __(':n tahun'), 'year' => __('Tahun :n'), 'bep' => __('Harga unit - BEP'),
+    ],
     'units' => $units->map(fn ($u) => ['label' => $u->label, 'floors' => $u->floors ?? [], 'roi' => $u->roi ?: null])->values()->all(),
     'pay' => ['bf' => (float) $pay['booking_fee'], 'p1' => (float) $pay['pct1'], 'p2' => (float) $pay['pct2'], 'p3' => (float) $pay['pct3']],
     'roi' => ['g' => (float) $roi['guarantee_pct'], 'years' => (int) $roi['lease_years']],

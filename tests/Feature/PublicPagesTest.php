@@ -150,4 +150,41 @@ class PublicPagesTest extends TestCase
             }
         }
     }
+
+    public function test_language_switch_translates_site_and_keeps_leads_in_indonesian(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $unit = UnitType::where('is_published', true)->firstOrFail();
+        Content::save('inquiry', Content::defaults('inquiry'));
+
+        $this->get(route('lang', 'xx'))->assertNotFound();
+        $this->get(route('lang', 'en'))->assertRedirect()->assertCookie('lang', 'en');
+
+        $this->withCookie('lang', 'en')->get(route('contact'))->assertOk()
+            ->assertSee('<html lang="en"', false);
+        $this->withCookie('lang', 'ja')->get(route('home'))->assertOk()->assertSee('<html lang="ja"', false);
+
+        $this->withCookie('lang', 'en')->post(route('inquiry.store'), [
+            'name' => 'Investor', 'whatsapp' => '081234567890', 'purpose' => 'Investasi',
+            'unit_interest' => $unit->label, 'privacy_consent' => '1',
+        ])->assertRedirect(route('inquiry.thanks'));
+        $this->assertDatabaseHas('leads', ['purpose' => 'Investasi']);
+    }
+
+    public function test_instagram_reels_and_footer_social_icons(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $values = Content::defaults('instagram');
+        $values['reels'] = [
+            ['title' => 'Tur unit', 'url' => 'https://www.instagram.com/reel/C1abcDEF234/?igsh=x', 'image' => ''],
+        ];
+        Content::save('instagram', $values);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('https://www.instagram.com/reel/C1abcDEF234/embed', false)
+            ->assertSee('linkedin.com', false);
+
+        $this->assertSame('https://www.instagram.com/reel/C1abcDEF234/embed', Content::reelEmbed('https://www.instagram.com/reels/C1abcDEF234/'));
+        $this->assertNull(Content::reelEmbed('https://example.com/video'));
+    }
 }

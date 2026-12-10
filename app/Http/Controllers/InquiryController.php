@@ -20,7 +20,7 @@ class InquiryController extends Controller
         }
 
         $unitOptions = UnitType::where('is_published', true)->get()->pluck('label')->all();
-        $content = Content::group('inquiry');
+        $content = Content::group('inquiry', false);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -37,10 +37,10 @@ class InquiryController extends Controller
             'fbclid' => ['nullable', 'string', 'max:255'],
             'gclid' => ['nullable', 'string', 'max:255'],
         ], [
-            'whatsapp.regex' => 'Masukkan nomor WhatsApp yang valid, contoh 0812xxxxxxx.',
-            'privacy_consent.accepted' => 'Anda perlu menyetujui Kebijakan Privasi.',
-            '*.required' => 'Bagian ini wajib diisi.',
-            '*.in' => 'Silakan pilih salah satu opsi.',
+            'whatsapp.regex' => __('Masukkan nomor WhatsApp yang valid, contoh 0812xxxxxxx.'),
+            'privacy_consent.accepted' => __('Anda perlu menyetujui Kebijakan Privasi.'),
+            '*.required' => __('Bagian ini wajib diisi.'),
+            '*.in' => __('Silakan pilih salah satu opsi.'),
         ]);
 
         $lead = Lead::create([...$data, 'privacy_consent' => true, 'ip' => $request->ip()]);

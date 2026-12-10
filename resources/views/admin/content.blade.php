@@ -9,7 +9,7 @@
     ],
     'Beranda' => [
       'hero' => ['Beranda: bagian paling atas', 'Foto latar, judul utama, angka ringkas, dan tombol pembuka.', route('home').'#top'],
-      'instagram' => ['Beranda: setelah bagian atas', 'Judul dan kartu postingan Instagram.', route('home').'#instagram'],
+      'instagram' => ['Beranda: setelah bagian atas', 'Judul, kartu postingan, dan video Reels Instagram. Untuk reels, tempel link reel (instagram.com/reel/...) atau link file .mp4.', route('home').'#instagram'],
       'about' => ['Beranda: Tentang', 'Profil singkat dan keunggulan Bale Haven.', route('home').'#about'],
       'location' => ['Beranda: Lokasi', 'Peta, alamat, dan jarak ke tempat terdekat.', route('home').'#location'],
       'leasehold' => ['Beranda: Leasehold & Jaminan', 'Penjelasan leasehold dan jaminan pendapatan.', route('home').'#leasehold'],

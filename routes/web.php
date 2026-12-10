@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\SiteController;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [SiteController::class, 'home'])->name('home');
@@ -15,6 +17,13 @@ Route::get('/syarat-ketentuan', [SiteController::class, 'page'])->defaults('page
 Route::get('/faq', [SiteController::class, 'page'])->defaults('page', 'faq')->name('faq');
 
 Route::post('/inquiry', [InquiryController::class, 'store'])->middleware('throttle:6,1')->name('inquiry.store');
+Route::get('/lang/{locale}', function (Request $request, string $locale) {
+    abort_unless(isset(SetLocale::LOCALES[$locale]), 404);
+    $prev = url()->previous();
+    $back = str_starts_with($prev, $request->getSchemeAndHttpHost()) ? $prev : route('home');
+
+    return redirect($back)->withCookie(cookie('lang', $locale, 60 * 24 * 365));
+})->name('lang');
 Route::get('/terima-kasih', [InquiryController::class, 'thanks'])->name('inquiry.thanks');
 
 Route::prefix('cms')->name('admin.')->group(function () {

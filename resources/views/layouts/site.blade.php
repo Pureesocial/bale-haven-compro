@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>@yield('title', 'Bale Haven Apartments — Investasi Leasehold di Kuta, Bali')</title>
-<meta name="description" content="@yield('description', 'Apartemen leasehold fully furnished di Kuta, Bali. Mulai konstruksi 1 Desember 2026, target selesai Januari 2028.')">
+<title>@yield('title', __('Bale Haven Apartments - Investasi Leasehold di Kuta, Bali'))</title>
+<meta name="description" content="@yield('description', __('Apartemen leasehold fully furnished di Kuta, Bali. Mulai konstruksi 1 Desember 2026, target selesai Januari 2028.'))">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
