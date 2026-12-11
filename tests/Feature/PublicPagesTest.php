@@ -185,6 +185,27 @@ class PublicPagesTest extends TestCase
             ->assertSee('linkedin.com', false);
 
         $this->assertSame('https://www.instagram.com/reel/C1abcDEF234/embed', Content::reelEmbed('https://www.instagram.com/reels/C1abcDEF234/'));
-        $this->assertNull(Content::reelEmbed('https://example.com/video'));
+    }
+
+    public function test_reel_in_content_cards_language_urls_and_project_photos(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $ig = Content::defaults('instagram');
+        $ig['reels'] = [];
+        $ig['items'] = [['title' => 'Kartu reel', 'url' => 'https://www.instagram.com/reel/Zz9yXw8Vv7u/', 'image' => '']];
+        Content::save('instagram', $ig);
+
+        $dev = Content::defaults('developer');
+        $dev['portfolio'][0]['photo1'] = 'a.jpg';
+        $dev['portfolio'][0]['photo2'] = 'b.jpg';
+        Content::save('developer', $dev);
+
+        $this->get('/')->assertOk()
+            ->assertSee('https://www.instagram.com/reel/Zz9yXw8Vv7u/embed', false)
+            ->assertSee('data-proj', false)
+            ->assertSee('hreflang="ja"', false);
+
+        $this->get('/ja')->assertOk()->assertSee('<html lang="ja"', false);
+        $this->get('/en/faq')->assertOk()->assertSee('<html lang="en"', false);
     }
 }

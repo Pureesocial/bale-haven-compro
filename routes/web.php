@@ -16,6 +16,20 @@ Route::get('/kebijakan-privasi', [SiteController::class, 'page'])->defaults('pag
 Route::get('/syarat-ketentuan', [SiteController::class, 'page'])->defaults('page', 'terms')->name('terms');
 Route::get('/faq', [SiteController::class, 'page'])->defaults('page', 'faq')->name('faq');
 
+// URL per bahasa: /en, /ja, /en/unit-harga, dst.
+foreach (array_diff(array_keys(SetLocale::LOCALES), ['id']) as $code) {
+    Route::prefix($code)->group(function () use ($code) {
+        Route::get('/', [SiteController::class, 'home'])->name("home.$code");
+        Route::get('/unit-harga', [SiteController::class, 'section'])->defaults('section', 'units');
+        Route::get('/kalkulator-roi', [SiteController::class, 'section'])->defaults('section', 'roi');
+        Route::get('/galeri', [SiteController::class, 'section'])->defaults('section', 'gallery');
+        Route::get('/hubungi-kami', [SiteController::class, 'section'])->defaults('section', 'inquiry');
+        Route::get('/kebijakan-privasi', [SiteController::class, 'page'])->defaults('page', 'privacy');
+        Route::get('/syarat-ketentuan', [SiteController::class, 'page'])->defaults('page', 'terms');
+        Route::get('/faq', [SiteController::class, 'page'])->defaults('page', 'faq');
+    });
+}
+
 Route::post('/inquiry', [InquiryController::class, 'store'])->middleware('throttle:6,1')->name('inquiry.store');
 Route::get('/lang/{locale}', function (Request $request, string $locale) {
     abort_unless(isset(SetLocale::LOCALES[$locale]), 404);

@@ -18,7 +18,7 @@
       'facilities' => ['Beranda: Fasilitas', 'Foto dan daftar fasilitas.', route('home').'#facilities'],
       'floorplan' => ['Beranda: Denah', 'Gambar denah per lantai.', route('home').'#floorplan'],
       'market' => ['Beranda: Potensi Pasar', 'Informasi potensi pasar sewa.', route('home').'#market'],
-      'developer' => ['Beranda: Developer', 'Profil, legalitas, dan portofolio developer.', route('home').'#developer'],
+      'developer' => ['Beranda: Developer', 'Profil, legalitas, dan portofolio developer. Di daftar Portofolio proyek, unggah hingga 6 gambar per proyek (Foto 1 sampai Foto 6, SORA Renon dan SORA Sanur masing-masing). Foto 1 jadi gambar utama, sisanya thumbnail.', route('home').'#developer'],
       'management' => ['Beranda: Property Management', 'Informasi layanan pengelolaan properti.', route('home').'#management'],
     ],
     'Halaman lainnya' => [

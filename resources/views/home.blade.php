@@ -53,13 +53,20 @@
 </section>
 @endif
 
-@php $reels = collect($ig['reels'] ?? [])->filter(fn ($r) => ! empty($r['url']))->values(); @endphp
-@if ($show('instagram') && (count($ig['items']) || $reels->count()))
+@php
+  // Link postingan yang berupa reel/post Instagram otomatis tampil sebagai video yang bisa diputar
+  $isPlayable = fn ($u) => $u && (C::reelEmbed($u) || preg_match('~\.(mp4|webm)(\?|$)~i', $u));
+  $igCards = collect($ig['items'])->reject(fn ($it) => $isPlayable($it['url'] ?? ''))->values();
+  $reels = collect($ig['reels'] ?? [])
+    ->merge(collect($ig['items'])->filter(fn ($it) => $isPlayable($it['url'] ?? ''))->map(fn ($it) => ['title' => $it['title'], 'url' => $it['url'], 'image' => $it['image'] ?? '']))
+    ->filter(fn ($r) => ! empty($r['url']))->values();
+@endphp
+@if ($show('instagram') && ($igCards->count() || $reels->count()))
 <section class="ig" id="instagram"><div class="wrap">
   <div class="ig-head"><h2 class="h3">{{ $ig['title'] }}</h2><a href="{{ $ig['url'] }}" target="_blank" rel="noopener">{{ $ig['handle'] }}</a></div>
-  @if (count($ig['items']))
+  @if ($igCards->count())
   <div class="ig-grid">
-    @foreach ($ig['items'] as $it)
+    @foreach ($igCards as $it)
       <a class="ig-card" href="{{ $it['url'] ?: $ig['url'] }}" target="_blank" rel="noopener">
         @if ($it['image'])<div class="media-frame"><img src="{{ C::url($it['image']) }}" alt="" loading="lazy"></div>@endif
         <b>{{ $it['title'] }}</b><span>{{ $it['text'] }}</span>
@@ -118,11 +125,20 @@
   <div class="section-head reveal"><p class="eyebrow">{{ $loc['eyebrow'] }}</p><h2 class="h2">{{ $loc['title'] }}</h2><p class="lead">{{ $loc['text'] }}</p></div>
   <div class="split reveal">
     <div>
-      <img class="photo" src="{{ C::url($loc['map']) }}"       alt="{{ __('Peta lokasi Bale Haven') }}" loading="lazy">
-            @if ($loc['maps_url'])<p style="margin-top:14px"><a class="btn btn-dark" href="{{ $loc['maps_url'] }}" target="_blank" rel="noopener">{{ __('Buka di Google Maps') }}</a></p>@endif
+      <div class="map" data-map data-hl="{{ app()->getLocale() }}" data-home="{{ $loc['center'] }}">
+        <iframe class="map-frame" src="https://www.google.com/maps?q={{ rawurlencode($loc['center']) }}&amp;z=16&amp;hl={{ app()->getLocale() }}&amp;output=embed" title="{{ __('Peta lokasi Bale Haven') }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+      <p class="map-actions">
+        <a class="btn btn-dark" data-map-open href="{{ $loc['maps_url'] ?: 'https://www.google.com/maps?q='.rawurlencode($loc['center']) }}" data-default="{{ $loc['maps_url'] }}" target="_blank" rel="noopener">{{ __('Buka di Google Maps') }}</a>
+        <button type="button" class="btn btn-outline-dark" data-map-reset hidden>{{ __('Kembali ke Bale Haven') }}</button>
+      </p>
     </div>
     <ul class="near">
-      @foreach ($loc['places'] as $p)<li><span>{{ $p['name'] }}</span><b class="num">{{ $p['time'] }}</b></li>@endforeach
+      @php $defaultQ = collect(C::defaults('location')['places'])->pluck('query', 'name'); $rawPlaces = C::group('location', false)['places']; @endphp
+      @foreach ($loc['places'] as $p)
+        @php $q = $p['query'] ?? $defaultQ[$rawPlaces[$loop->index]['name']] ?? ''; @endphp
+        <li>@if (! empty($q))<button type="button" data-place="{{ $q }}"><span>{{ $p['name'] }}</span><b class="num">{{ $p['time'] }}</b></button>@else<div><span>{{ $p['name'] }}</span><b class="num">{{ $p['time'] }}</b></div>@endif</li>
+      @endforeach
     </ul>
   </div>
 </div></section>
@@ -344,7 +360,22 @@
     @if ($dev['logo'])<img class="dev-logo" src="{{ C::url($dev['logo']) }}" alt="{{ $dev['title'] }}">@endif
     <h2 class="h2">{{ $dev['title'] }}</h2><p class="lead">{{ $dev['text'] }}</p>
     <ul class="port">
-      @foreach ($dev['portfolio'] as $p)<li><a href="{{ $p['url'] }}" target="_blank" rel="noopener"><b>{{ $p['name'] }}</b><span>{{ $p['desc'] }}</span></a></li>@endforeach
+      @foreach ($dev['portfolio'] as $p)
+        @php $photos = collect(range(1, 6))->map(fn ($n) => $p['photo'.$n] ?? '')->filter()->values(); @endphp
+        <li class="proj">
+          @if ($photos->count())
+          <div class="proj-gallery" data-proj>
+            <img class="proj-main" src="{{ C::url($photos[0]) }}" alt="{{ $p['name'] }}" loading="lazy">
+            @if ($photos->count() > 1)
+            <div class="proj-thumbs" role="group" aria-label="{{ __('Foto :name', ['name' => $p['name']]) }}">
+              @foreach ($photos as $i => $ph)<button type="button" data-src="{{ C::url($ph) }}" aria-label="{{ __('Foto :n', ['n' => $i + 1]) }}" aria-pressed="{{ $i === 0 ? 'true' : 'false' }}"><img src="{{ C::url($ph) }}" alt="" loading="lazy"></button>@endforeach
+            </div>
+            @endif
+          </div>
+          @endif
+          <a href="{{ $p['url'] }}" target="_blank" rel="noopener"><b>{{ $p['name'] }}</b><span>{{ $p['desc'] }}</span></a>
+        </li>
+      @endforeach
     </ul>
     <p class="fine-l">{{ $dev['note'] }}</p>
     <p class="fine-l">    <b>{{ __('Kantor:') }}</b> <a href="{{ $dev['address_url'] }}" target="_blank" rel="noopener">{{ $dev['address'] }}</a>

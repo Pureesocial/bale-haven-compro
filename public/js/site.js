@@ -44,6 +44,33 @@
     card.classList.add('playing');
   }));
 
+  // Peta: pilih tempat terdekat untuk memindahkan pin di Google Maps
+  const map = document.querySelector('[data-map]');
+  if (map) {
+    const frame = map.querySelector('iframe');
+    const open = document.querySelector('[data-map-open]');
+    const reset = document.querySelector('[data-map-reset]');
+    const places = document.querySelectorAll('[data-place]');
+    const embed = (q, z) => `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=${z}&hl=${map.dataset.hl}&output=embed`;
+    const show = (q, z, btn) => {
+      frame.src = embed(q, z);
+      open.href = q === map.dataset.home && open.dataset.default ? open.dataset.default : `https://www.google.com/maps?q=${encodeURIComponent(q)}`;
+      places.forEach((b) => b.classList.toggle('on', b === btn));
+      reset.hidden = !btn;
+    };
+    places.forEach((b) => b.addEventListener('click', () => show(b.dataset.place, 15, b)));
+    reset.addEventListener('click', () => show(map.dataset.home, 16, null));
+  }
+
+  // Galeri foto proyek developer
+  document.querySelectorAll('[data-proj]').forEach((g) => {
+    const main = g.querySelector('.proj-main');
+    g.querySelectorAll('[data-src]').forEach((b) => b.addEventListener('click', () => {
+      main.src = b.dataset.src;
+      g.querySelectorAll('[data-src]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    }));
+  });
+
   // Filter kategori unit
   document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x === b));

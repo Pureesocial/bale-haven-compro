@@ -22,9 +22,13 @@ class SetLocale
         // CMS selalu berbahasa Indonesia.
         $locale = 'id';
         if (! $request->is('cms', 'cms/*')) {
-            $locale = $request->cookie('lang') ?: $request->getPreferredLanguage(array_keys(self::LOCALES)) ?: 'id';
+            $prefix = isset(self::LOCALES[$request->segment(1)]) ? $request->segment(1) : null;
+            $locale = $prefix ?: $request->cookie('lang') ?: $request->getPreferredLanguage(array_keys(self::LOCALES)) ?: 'id';
             if (! isset(self::LOCALES[$locale])) {
                 $locale = 'id';
+            }
+            if ($prefix) {
+                cookie()->queue(cookie('lang', $locale, 60 * 24 * 365));
             }
         }
         app()->setLocale($locale);

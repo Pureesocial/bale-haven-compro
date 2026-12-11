@@ -8,8 +8,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/site.css') }}">
-<link rel="stylesheet" href="{{ asset('css/home.css') }}">
+<link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/home.css') }}?v={{ filemtime(public_path('css/home.css')) }}">
+@php
+  $segs = request()->segments();
+  if ($segs && isset(\App\Http\Middleware\SetLocale::LOCALES[$segs[0]])) { array_shift($segs); }
+  $rest = implode('/', $segs);
+@endphp
+@foreach (array_keys(\App\Http\Middleware\SetLocale::LOCALES) as $code)
+<link rel="alternate" hreflang="{{ $code }}" href="{{ url(($code === 'id' ? '' : '/'.$code).($rest ? '/'.$rest : '')) }}">
+@endforeach
+<link rel="alternate" hreflang="x-default" href="{{ url($rest ? '/'.$rest : '/') }}">
 @if (config('balehaven.ga4_id'))
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('balehaven.ga4_id') }}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ config('balehaven.ga4_id') }}');</script>
@@ -22,7 +31,7 @@
 @include('partials.header')
 @yield('content')
 @include('partials.footer')
-<script src="{{ asset('js/site.js') }}" defer></script>
+<script src="{{ asset('js/site.js') }}?v={{ filemtime(public_path('js/site.js')) }}" defer></script>
 @stack('scripts')
 </body>
 </html>
