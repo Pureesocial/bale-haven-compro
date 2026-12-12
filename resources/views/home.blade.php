@@ -149,9 +149,10 @@
   <div class="section-head reveal"><p class="eyebrow">{{ $lease['eyebrow'] }}</p><h2 class="h2">{{ $lease['title'] }}</h2><p class="lead">{{ $lease['text'] }}</p></div>
   <div class="guar reveal">
     <div class="guar-big num">{{ $lease['big'] }}</div>
-    <div><h3>{{ $lease['g_title'] }}</h3><p>{{ $lease['g_text'] }}</p></div>
+    <div><h3>{{ $lease['g_title'] }}</h3><p>{{ $lease['g_text'] }}</p><p>{{ __('marketing.direct_guarantee') }}</p></div>
   </div>
   <p class="fine-l">{{ $lease['note'] }}</p>
+  <p class="fine-l">{{ __('marketing.lease_terms') }}</p>
 </div></section>
 @endif
 
@@ -332,6 +333,7 @@
   </div>
   <div class="chart reveal" id="roichart" role="img" aria-label="{{ __('Grafik pendapatan kumulatif per tahun') }}"></div>
   <p class="fine-l">{{ $roi['note'] }}</p>
+  <p class="fine-l">{{ __('marketing.direct_guarantee') }}</p>
 
   <h3 style="margin-top:40px">{{ $roi['matrix_title'] }}</h3>
   <div class="tscroll"><table class="sum">
@@ -348,7 +350,7 @@
 
 @if ($show('market'))
 <section id="market"><div class="wrap split">
-  <div class="reveal"><p class="eyebrow">{{ $mkt['eyebrow'] }}</p><h2 class="h2">{{ $mkt['title'] }}</h2><p class="lead">{{ $mkt['text'] }}</p><p class="fine-l">{{ $mkt['note'] }}</p></div>
+  <div class="reveal"><p class="eyebrow">{{ $mkt['eyebrow'] }}</p><h2 class="h2">{{ $mkt['title'] }}</h2><p class="lead">{{ $mkt['text'] }}</p><p class="fine-l">{{ $mkt['note'] }} <a href="{{ route('roi') }}">{{ __('marketing.roi_link') }}</a></p></div>
   <div class="bigstat reveal"><b class="num">{{ $mkt['stat'] }}</b><span>{{ $mkt['stat_label'] }}</span></div>
 </div></section>
 @endif
@@ -412,7 +414,7 @@
         <input id="name" name="name" value="{{ old('name') }}" autocomplete="name" required>
         @error('name')<div class="err-msg">{{ $message }}</div>@enderror</div>
       <div class="field @error('whatsapp') err @enderror"><label for="wa">{{ $inq['whatsapp_label'] }}</label>
-        <input id="wa" name="whatsapp" type="tel" inputmode="tel" placeholder="{{ $contact['wa_label'] }}" value="{{ old('whatsapp') }}" autocomplete="tel" required>
+        <input id="wa" name="whatsapp" type="tel" inputmode="tel" placeholder="+62 8xx-xxxx-xxxx" value="{{ old('whatsapp') }}" autocomplete="tel" required>
         @error('whatsapp')<div class="err-msg">{{ $message }}</div>@enderror</div>
     </div>
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Lead;
+
 // Skema konten situs: tiap group tampil sebagai satu tab di CMS (Konten Situs).
 // Nilai 'default' dipakai sampai admin menyimpan perubahan.
 $sel = fn (array $o) => $o;
@@ -155,7 +157,7 @@ return [
                 'big' => ['type' => 'text', 'label' => 'Angka besar', 'default' => '8%'],
                 'g_title' => ['type' => 'text', 'label' => 'Judul kotak jaminan', 'default' => 'Rental Guarantee 8% — 12 Bulan Pertama Setelah Serah Terima'],
                 'g_text' => ['type' => 'textarea', 'label' => 'Isi kotak jaminan', 'default' => 'Berlaku untuk 12 bulan pertama setelah serah terima unit (2028). Bentuknya jaminan minimum pendapatan sewa bersih: apabila pendapatan bersih pemilik berada di bawah 8% dari harga unit, PT Kizuna Jepang Indonesia menutup kekurangannya. Mulai Tahun ke-2 dan seterusnya, pendapatan bersifat estimasi berdasarkan simulasi 4 skenario okupansi resmi — tidak dijamin. Syarat & ketentuan lengkap mengikuti PPJB.'],
-                'note' => ['type' => 'textarea', 'label' => 'Catatan', 'default' => 'Catatan: proyeksi pendapatan sewa bersifat estimasi dan berbeda dengan jaminan pendapatan. Perhitungan belum memasukkan pajak, biaya notaris, dan biaya transaksi lain. Status kepemilikan WNA/WNI mengikuti ketentuan hukum yang berlaku dan akan dikonfirmasi oleh tim legal sebelum akad.'],
+                'note' => ['type' => 'textarea', 'label' => 'Catatan', 'default' => 'Catatan: proyeksi pendapatan sewa bersifat estimasi dan berbeda dengan jaminan pendapatan. Perhitungan belum memasukkan pajak, biaya notaris, dan biaya transaksi lain.'],
             ],
         ],
 
@@ -232,7 +234,7 @@ return [
             'fields' => [
                 'eyebrow' => ['type' => 'text', 'label' => 'Label kecil', 'default' => 'Fasilitas Premium'],
                 'title' => ['type' => 'text', 'label' => 'Judul', 'default' => 'Fasilitas untuk Penghuni & Penyewa'],
-                'text' => ['type' => 'textarea', 'label' => 'Teks', 'default' => 'Swimming pool tersedia pada Fase 1 dan gratis digunakan oleh penghuni. Coffee shop, studio gym, laundry room, dan meeting room direncanakan hadir pada Fase 2 untuk menunjang kebutuhan dan aktifitas penghuni Bale Haven.'],
+                'text' => ['type' => 'textarea', 'label' => 'Teks', 'default' => 'Swimming pool tersedia pada Fase 1 dan gratis digunakan oleh penghuni. Coffee shop, studio gym, laundry room, dan meeting room direncanakan hadir pada Fase 2 untuk menunjang kebutuhan dan aktivitas penghuni Bale Haven.'],
                 'image' => ['type' => 'image', 'label' => 'Foto utama', 'default' => 'uploads/site/fasilitas.jpg'],
                 'items' => [
                     'type' => 'list', 'label' => 'Daftar fasilitas',
@@ -333,7 +335,7 @@ return [
                 'text' => ['type' => 'textarea', 'label' => 'Teks', 'default' => 'Kuta merupakan salah satu pusat pariwisata dengan permintaan akomodasi tertinggi di Bali, didukung tingkat hunian yang konsisten tinggi di kawasan Kuta–Seminyak–Canggu.'],
                 'stat' => ['type' => 'text', 'label' => 'Angka', 'default' => '1–5 Km'],
                 'stat_label' => ['type' => 'text', 'label' => 'Keterangan angka', 'default' => 'Jarak ke titik wisata utama Kuta'],
-                'note' => ['type' => 'textarea', 'label' => 'Catatan', 'default' => 'Catatan: proyeksi pendapatan sewa pada kalkulator ROI & BEP di atas tidak didasarkan pada klaim tingkat hunian atau kenaikan nilai properti kawasan ini, melainkan pada asumsi tarif & okupansi resmi — lihat bagian ROI & BEP Calculator.'],
+                'note' => ['type' => 'textarea', 'label' => 'Catatan', 'default' => 'Catatan: proyeksi pendapatan sewa pada kalkulator ROI & BEP tidak didasarkan pada klaim tingkat hunian atau kenaikan nilai properti kawasan ini, melainkan pada asumsi tarif dan okupansi resmi.'],
             ],
         ],
 
@@ -364,7 +366,7 @@ return [
                         ['name' => 'SORA Residence Sanur', 'desc' => 'Sanur, Denpasar, Bali - 36 furnished studio units', 'url' => 'https://www.soraresidencesanur.com'],
                     ],
                 ],
-                'note' => ['type' => 'textarea', 'label' => 'Catatan legal', 'default' => 'PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Kontrak Awal (PPSM), notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.'],
+                'note' => ['type' => 'textarea', 'label' => 'Catatan legal', 'default' => 'PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Pengikatan Jual Beli (PPJB), notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.'],
                 'address' => ['type' => 'text', 'label' => 'Alamat kantor', 'default' => 'Jl. Tukad Batanghari No.3 Lantai 2, Panjer, Denpasar Selatan, Kota Denpasar, Bali'],
                 'address_url' => ['type' => 'url', 'label' => 'Link peta kantor', 'default' => 'https://maps.app.goo.gl/uVUVmoZQNkUtEMnU8'],
             ],
@@ -406,17 +408,17 @@ return [
                 'purposes' => [
                     'type' => 'list', 'label' => 'Pilihan tujuan pembelian (minimal satu)',
                     'fields' => ['label' => ['type' => 'text', 'label' => 'Pilihan (maks. 40 karakter)']],
-                    'default' => array_map(fn ($value) => ['label' => $value], \App\Models\Lead::PURPOSES),
+                    'default' => array_map(fn ($value) => ['label' => $value], Lead::PURPOSES),
                 ],
                 'budgets' => [
                     'type' => 'list', 'label' => 'Pilihan kisaran anggaran',
                     'fields' => ['label' => ['type' => 'text', 'label' => 'Pilihan (maks. 40 karakter)']],
-                    'default' => array_map(fn ($value) => ['label' => $value], \App\Models\Lead::BUDGETS),
+                    'default' => array_map(fn ($value) => ['label' => $value], Lead::BUDGETS),
                 ],
                 'timelines' => [
                     'type' => 'list', 'label' => 'Pilihan rencana waktu pembelian',
                     'fields' => ['label' => ['type' => 'text', 'label' => 'Pilihan (maks. 20 karakter)']],
-                    'default' => array_map(fn ($value) => ['label' => $value], \App\Models\Lead::TIMELINES),
+                    'default' => array_map(fn ($value) => ['label' => $value], Lead::TIMELINES),
                 ],
                 'consent' => ['type' => 'text', 'label' => 'Teks persetujuan', 'default' => 'Saya menyetujui data yang dikirimkan digunakan oleh tim Sales Bale Haven untuk menghubungi dan menindaklanjuti keperluan investasi ini.'],
                 'button' => ['type' => 'text', 'label' => 'Teks tombol kirim', 'default' => 'Kirim & Lanjut ke WhatsApp'],
@@ -438,7 +440,7 @@ return [
                 'linkedin' => ['type' => 'url', 'label' => 'LinkedIn', 'default' => 'https://www.linkedin.com/company/balehaven/'],
                 'about' => ['type' => 'textarea', 'label' => 'Teks tentang di footer', 'default' => 'Investasi apartemen leasehold 28 tahun di jantung Kuta, Bali. Dikembangkan oleh PT Kizuna Jepang Indonesia.'],
                 'copyright' => ['type' => 'text', 'label' => 'Hak cipta', 'default' => 'Bale Haven of Kuta — PT Kizuna Jepang Indonesia. Seluruh hak cipta dilindungi.'],
-                'disclaimer' => ['type' => 'text', 'label' => 'Disclaimer', 'default' => 'Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil.'],
+                'disclaimer' => ['type' => 'text', 'label' => 'Disclaimer', 'default' => 'Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai PPJB.'],
             ],
         ],
     ],

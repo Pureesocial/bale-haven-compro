@@ -21,6 +21,12 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Analytics
+
+Set `GA4_ID=G-...` and `META_PIXEL_ID=...` in the deployment environment and clear Laravel's configuration cache after changing them. The public site sends GA4 `generate_lead` and Meta `Lead` after a successful inquiry, and GA4 `whatsapp_click` and Meta `Contact` on WhatsApp link clicks. Configure these events as key events or conversions in the respective dashboards.
+
+Test using GA4 DebugView and Meta Events Manager Test Events. Do not send customer names, phone numbers, or WhatsApp message text as event parameters. Review GA4 enhanced measurement and Meta automatic event settings, since automatic outbound-link tracking may capture the WhatsApp URL and its prefilled text; disable it or remove personal data before enabling tracking.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.

@@ -3,17 +3,103 @@
 namespace Tests\Feature;
 
 use App\Models\Lead;
+use App\Models\Setting;
 use App\Models\UnitType;
 use App\Models\User;
 use App\Support\Content;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class PublicPagesTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_pre_advertising_copy_metadata_and_whatsapp_links(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        foreach (['hero', 'instagram', 'leasehold', 'contact', 'market', 'menu'] as $group) {
+            Content::save($group, Content::defaults($group));
+        }
+
+        $this->withCookie('lang', 'id')->get(route('home'))->assertOk()
+            ->assertSee('Skema leasehold 28 tahun merupakan perjanjian sewa jangka panjang yang terbuka untuk WNI maupun WNA.')
+            ->assertSee('Jaminan sewa 8% berlaku untuk pembelian langsung dari developer')
+            ->assertSee('Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai PPJB.')
+            ->assertDontSee('Status kepemilikan WNA/WNI')
+            ->assertSee('property="og:title"', false)
+            ->assertSee('property="og:description"', false)
+            ->assertSee('property="og:image"', false)
+            ->assertSee('Saya%20menghubungi%20melalui%20website', false)
+            ->assertSee('href="'.route('roi').'"', false);
+
+        $this->withCookie('lang', 'id')->get(route('contact'))->assertOk()
+            ->assertSee('placeholder="+62 8xx-xxxx-xxxx"', false);
+        $this->withCookie('lang', 'id')->get(route('faq'))->assertOk()
+            ->assertSeeInOrder(['Apakah WNI dan WNA dapat menggunakan skema leasehold?', 'Apa itu leasehold?']);
+        $this->withCookie('lang', 'en')->get(route('home'))->assertOk()
+            ->assertSee('<title>Investment Apartments in Kuta by PT Kizuna Jepang Indonesia - Bale Haven</title>', false)
+            ->assertSee('The 8% rental guarantee applies to purchases directly from the developer');
+        $this->withCookie('lang', 'ja')->get(route('home'))->assertOk()
+            ->assertSee('不動産投資はフリーホールドである必要はありません。');
+    }
+
+    public function test_marketing_copy_migration_updates_defaults_without_overwriting_custom_content(): void
+    {
+        Setting::updateOrCreate(['key' => 'developer'], ['value' => json_encode([
+            'note' => 'PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Kontrak Awal (PPSM), notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.',
+            'title' => 'Custom title',
+        ], JSON_THROW_ON_ERROR)]);
+        Setting::updateOrCreate(['key' => 'contact'], ['value' => json_encode(['disclaimer' => 'Custom disclaimer'], JSON_THROW_ON_ERROR)]);
+
+        $migration = require database_path('migrations/2026_12_13_004818_update_existing_marketing_copy.php');
+        $migration->up();
+
+        $developer = json_decode(Setting::findOrFail('developer')->value, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('PPJB', $developer['note']);
+        $this->assertSame('Custom title', $developer['title']);
+        $contact = json_decode(Setting::findOrFail('contact')->value, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('Custom disclaimer', $contact['disclaimer']);
+    }
+
+    public function test_analytics_identifies_only_successful_inquiries(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Mail::fake();
+        config(['balehaven.ga4_id' => 'G-TEST123', 'balehaven.meta_pixel_id' => '123456789']);
+        $unit = UnitType::where('is_published', true)->firstOrFail();
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('G-TEST123')
+            ->assertSee('123456789')
+            ->assertSee('js/analytics.js', false);
+        $this->get(route('inquiry.thanks'))->assertOk()->assertDontSee('data-lead-id', false);
+        $this->from(route('contact'))->post(route('inquiry.store'), [])->assertSessionHasErrors();
+        $this->get(route('inquiry.thanks'))->assertDontSee('data-lead-id', false);
+
+        $this->post(route('inquiry.store'), [
+            'name' => 'Private Name', 'whatsapp' => '081234567890', 'purpose' => 'Investasi',
+            'unit_interest' => $unit->label, 'privacy_consent' => '1', 'ad_code' => 'private-code',
+        ])->assertRedirect(route('inquiry.thanks'));
+        $lead = Lead::where('name', 'Private Name')->firstOrFail();
+        $this->get(route('inquiry.thanks'))->assertOk()
+            ->assertSee('data-lead-id="'.$lead->id.'"', false)
+            ->assertDontSee('Private%20Name', false)
+            ->assertDontSee('private-code', false);
+        $this->get(route('inquiry.thanks'))->assertDontSee('data-lead-id', false);
+    }
+
+    public function test_analytics_tags_are_not_loaded_without_ids(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        config(['balehaven.ga4_id' => null, 'balehaven.meta_pixel_id' => null]);
+
+        $this->get(route('home'))->assertOk()
+            ->assertDontSee('googletagmanager.com/gtag/js', false)
+            ->assertDontSee('connect.facebook.net/en_US/fbevents.js', false);
+    }
 
     public function test_content_editor_identifies_each_section_and_its_preview(): void
     {
@@ -185,6 +271,49 @@ class PublicPagesTest extends TestCase
             ->assertSee('linkedin.com', false);
 
         $this->assertSame('https://www.instagram.com/reel/C1abcDEF234/embed', Content::reelEmbed('https://www.instagram.com/reels/C1abcDEF234/'));
+    }
+
+    public function test_terms_are_translated_for_each_supported_language(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        foreach ([
+            'id' => 'Syarat & Ketentuan',
+            'en' => 'Terms & Conditions',
+            'zh' => '条款与条件',
+            'ja' => '利用規約',
+            'ru' => 'Условия использования',
+            'fr' => 'Conditions générales',
+            'ko' => '이용약관',
+        ] as $locale => $title) {
+            $response = $this->withCookie('lang', $locale)->get(route('terms'))
+                ->assertOk()
+                ->assertSee($title)
+                ->assertDontSee('terms.guarantee.body');
+            if ($locale !== 'id') {
+                $response->assertDontSee('Jaminan pendapatan bersih 8% berlaku');
+            }
+        }
+    }
+
+    public function test_privacy_and_faq_are_translated_for_each_supported_language(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        foreach ([
+            'id' => ['Kebijakan Privasi', 'Pertanyaan Umum'],
+            'en' => ['Privacy Policy', 'Frequently Asked Questions'],
+            'zh' => ['隐私政策', '常见问题'],
+            'ja' => ['プライバシーポリシー', 'よくある質問'],
+            'ru' => ['Политика конфиденциальности', 'Часто задаваемые вопросы'],
+            'fr' => ['Politique de confidentialité', 'Questions fréquentes'],
+            'ko' => ['개인정보 처리방침', '자주 묻는 질문'],
+        ] as $locale => [$privacy, $faq]) {
+            $this->withCookie('lang', $locale)->get(route('privacy'))->assertOk()
+                ->assertSee($privacy)->assertDontSee('privacy.tracking.body');
+            $this->withCookie('lang', $locale)->get(route('faq'))->assertOk()
+                ->assertSee($faq)->assertDontSee('faq.guarantee.answer');
+        }
     }
 
     public function test_reel_in_content_cards_language_urls_and_project_photos(): void

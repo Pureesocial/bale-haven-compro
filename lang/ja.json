@@ -1,4 +1,9 @@
 {
+    "Catatan: proyeksi pendapatan sewa bersifat estimasi dan berbeda dengan jaminan pendapatan. Perhitungan belum memasukkan pajak, biaya notaris, dan biaya transaksi lain.": "賃料収入の予測は推定であり、収入保証とは異なります。計算には税金、公証人費用、その他の取引費用は含まれません。",
+    "Catatan: proyeksi pendapatan sewa pada kalkulator ROI & BEP tidak didasarkan pada klaim tingkat hunian atau kenaikan nilai properti kawasan ini, melainkan pada asumsi tarif dan okupansi resmi.": "ROI・損益分岐シミュレーターの賃料収入予測は、地域の稼働率や物件価値の上昇ではなく、公式の賃料と稼働率の想定に基づいています。",
+    "PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Pengikatan Jual Beli (PPJB), notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.": "建築許可（PBG）は発行済みです。PPJB、公証人、お客様の権利については契約前に法務チームが詳しく説明します。",
+    "Swimming pool tersedia pada Fase 1 dan gratis digunakan oleh penghuni. Coffee shop, studio gym, laundry room, dan meeting room direncanakan hadir pada Fase 2 untuk menunjang kebutuhan dan aktivitas penghuni Bale Haven.": "プールは第1期から居住者が無料で利用できます。カフェ、ジム、ランドリー、会議室は第2期に予定しています。",
+    "Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai PPJB.": "画像はイメージです。投資額は推定であり、PPJBに基づく最初の12か月の8%賃料保証を除き、収益は保証されません。",
     "(opsional)": "(任意)",
     "10 Menit": "10分",
     "15 Menit": "15分",
@@ -199,7 +204,7 @@
     "Sekolah Internasional": "インターナショナルスクール",
     "Semua": "すべて",
     "Senin–Minggu, 09.00–21.00 WITA": "月曜-日曜、09:00-21:00(バリ時間)",
-    "Siapa bilang investasi properti harus selalu freehold? Leasehold 28 tahun mulai Rp890 juta.": "不動産投資は必ずフリーホールドでなければならないのでしょうか。28年のリースホールドが8億9,000万ルピアから。",
+    "Siapa bilang investasi properti harus selalu freehold? Leasehold 28 tahun mulai Rp890 juta.": "不動産投資はフリーホールドである必要はありません。28年間のリースホールドは8億9,000万ルピアから。",
     "Silakan pilih salah satu opsi.": "選択肢から1つお選びください。",
     "Simulasi Investasi — Net Yield & BEP, Leasehold 28 Tahun": "投資シミュレーション - 純利回りと損益分岐、28年リースホールド",
     "Simulasi Pembayaran": "支払いシミュレーション",

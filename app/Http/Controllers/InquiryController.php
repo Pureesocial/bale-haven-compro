@@ -61,16 +61,16 @@ class InquiryController extends Controller
     public function thanks()
     {
         $lead = Lead::find(session('lead_id'));
-        $number = \App\Support\Content::group('contact')['wa'];
+        $number = Content::group('contact')['wa'];
         $wa = null;
 
         if ($number) {
             $text = $lead
-                ? "Halo Bale Haven, saya {$lead->name}. Saya tertarik dengan unit {$lead->unit_interest}.".($lead->ad_code ? " (Kode: {$lead->ad_code})" : '')
-                : 'Halo Bale Haven, saya ingin informasi lebih lanjut.';
+                ? "Halo Bale Haven, saya tertarik dengan unit {$lead->unit_interest}. Saya menghubungi melalui website."
+                : 'Halo, saya tertarik dengan Bale Haven. Saya menghubungi melalui website.';
             $wa = 'https://wa.me/'.$number.'?text='.rawurlencode($text);
         }
 
-        return view('thanks', ['submitted' => (bool) $lead, 'wa' => $wa, 'message' => \App\Support\Content::group('inquiry')['thanks']]);
+        return view('thanks', ['leadId' => $lead?->id, 'wa' => $wa, 'message' => Content::group('inquiry')['thanks']]);
     }
 }
