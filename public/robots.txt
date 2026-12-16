@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Disallow: /cms
+Disallow: /lang/
+Disallow: /t/
+
+Sitemap: https://balehaven.com/sitemap.xml
+

@@ -18,11 +18,12 @@ class User extends Authenticatable
         'units.manage' => 'Mengelola tipe unit, harga & foto',
         'content.manage' => 'Mengedit konten situs (teks & gambar)',
         'users.manage' => 'Mengelola pengguna, peran & izin',
+        'traffic.view' => 'Melihat statistik traffic website',
     ];
 
     public const ROLES = [
-        'super_admin' => ['label' => 'Master (akses penuh)', 'permissions' => ['leads.view', 'leads.edit', 'leads.delete', 'leads.export',         'units.manage', 'content.manage', 'users.manage']],
-                'manager' => ['label' => 'Manager', 'permissions' => ['leads.view', 'leads.edit', 'leads.delete', 'leads.export', 'units.manage', 'content.manage']],
+        'super_admin' => ['label' => 'Master (akses penuh)', 'permissions' => ['leads.view', 'leads.edit', 'leads.delete', 'leads.export',         'units.manage', 'content.manage', 'users.manage', 'traffic.view']],
+        'manager' => ['label' => 'Manager', 'permissions' => ['leads.view', 'leads.edit', 'leads.delete', 'leads.export', 'units.manage', 'content.manage', 'traffic.view']],
         'sales' => ['label' => 'Sales', 'permissions' => ['leads.view', 'leads.edit']],
         'viewer' => ['label' => 'Viewer', 'permissions' => ['leads.view']],
     ];

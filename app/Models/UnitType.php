@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Content;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,11 +19,17 @@ class UnitType extends Model
         return $this->name.' · '.rtrim(rtrim(number_format($this->size, 1, ',', ''), '0'), ',').' m²';
     }
 
+    // Teks tampilan (diterjemahkan); label mentah tetap dipakai sebagai nilai form dan data lead.
+    public function getDisplayLabelAttribute(): string
+    {
+        $tail = substr($this->label, strlen($this->name));
+
+        return __($this->name).(in_array(app()->getLocale(), ['id', 'fr', 'ru'], true) ? $tail : str_replace(',', '.', $tail));
+    }
+
     public function getPriceLabelAttribute(): string
     {
-        $fmt = fn (int $v) => $v >= 1_000_000_000
-            ? 'Rp'.rtrim(rtrim(number_format($v / 1e9, 3, ',', '.'), '0'), ',').' miliar'
-            : 'Rp'.number_format($v / 1e6, 0, ',', '.').' juta';
+        $fmt = fn (int $v) => Content::price($v);
 
         return $fmt($this->price_from).($this->price_to ? ' – '.$fmt($this->price_to) : '');
     }

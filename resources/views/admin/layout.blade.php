@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+@include('partials.icons')
 <meta name="robots" content="noindex,nofollow">
 <title>@yield('title', 'CMS') — Bale Haven</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
@@ -16,6 +17,7 @@
     <nav aria-label="Menu admin">
       <a href="{{ route('admin.dashboard') }}" @class(['on' => request()->routeIs('admin.dashboard')])>Dashboard</a>
       @if (auth()->user()->hasPermission('leads.view'))<a href="{{ route('admin.leads.index') }}" @class(['on' => request()->routeIs('admin.leads.*')])>Prospek Investor</a>@endif
+      @if (auth()->user()->hasPermission('traffic.view'))<a href="{{ route('admin.traffic') }}" @class(['on' => request()->routeIs('admin.traffic')])>Traffic Website</a>@endif
       @if (auth()->user()->hasPermission('content.manage'))<a href="{{ route('admin.content.edit') }}" @class(['on' => request()->routeIs('admin.content.*')])>Konten Situs</a>@endif
       @if (auth()->user()->hasPermission('units.manage'))<a href="{{ route('admin.units.index') }}" @class(['on' => request()->routeIs('admin.units.*')])>Tipe Unit &amp; Harga</a>@endif
       @if (auth()->user()->hasPermission('users.manage'))<a href="{{ route('admin.users.index') }}" @class(['on' => request()->routeIs('admin.users.*')])>Pengguna &amp; Izin</a>@endif

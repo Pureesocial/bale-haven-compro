@@ -18,7 +18,7 @@ return new class extends Migration
             ]],
             'developer' => ['note' => [
                 'PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Kontrak Awal (PPSM), notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.',
-                'PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Pengikatan Jual Beli (PPJB), notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.',
+                'PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Notariil, notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.',
             ]],
             'facilities' => ['text' => [
                 'Swimming pool tersedia pada Fase 1 dan gratis digunakan oleh penghuni. Coffee shop, studio gym, laundry room, dan meeting room direncanakan hadir pada Fase 2 untuk menunjang kebutuhan dan aktifitas penghuni Bale Haven.',
@@ -26,7 +26,7 @@ return new class extends Migration
             ]],
             'contact' => ['disclaimer' => [
                 'Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil.',
-                'Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai PPJB.',
+                'Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai perjanjian Notariil.',
             ]],
         ];
 

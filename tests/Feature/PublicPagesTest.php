@@ -17,6 +17,24 @@ class PublicPagesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_cms_faq_updates_only_the_selected_language(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail());
+        $editor = route('admin.content.edit', 'faq-en');
+        $this->get($editor)->assertOk()->assertSee('What is leasehold?');
+        $values = ['title' => 'Buyer questions', 'items' => [
+            ['question' => 'Second topic first?', 'answer' => 'Answer two.'],
+            ['question' => 'First topic second?', 'answer' => 'Answer one.'],
+        ]];
+        $this->put($editor, ['values' => $values])->assertRedirect($editor);
+        $this->put($editor, ['values' => ['title' => 'Invalid', 'items' => [['question' => 'Incomplete']]]])
+            ->assertSessionHasErrors('values.items.0.answer');
+        $this->get('/en/faq')->assertOk()->assertSeeInOrder(['Buyer questions', 'Second topic first?', 'First topic second?'])
+            ->assertDontSee('What is leasehold?');
+        $this->withCookie('lang', 'id')->get('/faq')->assertOk()->assertSee('Apa itu leasehold?')->assertDontSee('Buyer questions');
+    }
+
     public function test_pre_advertising_copy_metadata_and_whatsapp_links(): void
     {
         $this->seed(DatabaseSeeder::class);
@@ -27,7 +45,7 @@ class PublicPagesTest extends TestCase
         $this->withCookie('lang', 'id')->get(route('home'))->assertOk()
             ->assertSee('Skema leasehold 28 tahun merupakan perjanjian sewa jangka panjang yang terbuka untuk WNI maupun WNA.')
             ->assertSee('Jaminan sewa 8% berlaku untuk pembelian langsung dari developer')
-            ->assertSee('Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai PPJB.')
+            ->assertSee('Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai perjanjian Notariil.')
             ->assertDontSee('Status kepemilikan WNA/WNI')
             ->assertSee('property="og:title"', false)
             ->assertSee('property="og:description"', false)
@@ -36,7 +54,7 @@ class PublicPagesTest extends TestCase
             ->assertSee('href="'.route('roi').'"', false);
 
         $this->withCookie('lang', 'id')->get(route('contact'))->assertOk()
-            ->assertSee('placeholder="+62 8xx-xxxx-xxxx"', false);
+            ->assertSee('name="dial" required', false);
         $this->withCookie('lang', 'id')->get(route('faq'))->assertOk()
             ->assertSeeInOrder(['Apakah WNI dan WNA dapat menggunakan skema leasehold?', 'Apa itu leasehold?']);
         $this->withCookie('lang', 'en')->get(route('home'))->assertOk()
@@ -44,6 +62,33 @@ class PublicPagesTest extends TestCase
             ->assertSee('The 8% rental guarantee applies to purchases directly from the developer');
         $this->withCookie('lang', 'ja')->get(route('home'))->assertOk()
             ->assertSee('不動産投資はフリーホールドである必要はありません。');
+    }
+
+    public function test_visit_request_keeps_international_phone_and_requested_appointment(): void
+    {
+        Mail::fake();
+        $this->seed(DatabaseSeeder::class);
+        $date = today()->addWeek()->toDateString();
+        $payload = [
+            'name' => 'Visit test', 'whatsapp' => '09012345678', 'dial' => '81',
+            'purpose' => 'Investasi', 'unit_interest' => UnitType::firstOrFail()->label,
+            'visit' => '1', 'visit_mode' => 'online', 'visit_date' => $date,
+        ];
+        $this->post(route('inquiry.store'), $payload)->assertSessionHasErrors('privacy_consent');
+        $this->assertDatabaseCount('leads', 0);
+        $this->post(route('inquiry.store'), $payload + ['privacy_consent' => '1'])
+            ->assertRedirect(route('inquiry.thanks'));
+        $this->assertDatabaseHas('leads', [
+            'whatsapp' => '+819012345678',
+            'notes' => 'Permintaan kunjungan: '.$date.' · Konsultasi online',
+        ]);
+    }
+
+    public function test_legacy_localised_contact_url_keeps_selected_unit(): void
+    {
+        $this->get('/ja/hubungi-kami?unit=Studio%20A')
+            ->assertMovedPermanently()
+            ->assertRedirect(route('contact.ja', ['unit' => 'Studio A']));
     }
 
     public function test_marketing_copy_migration_updates_defaults_without_overwriting_custom_content(): void
@@ -58,7 +103,7 @@ class PublicPagesTest extends TestCase
         $migration->up();
 
         $developer = json_decode(Setting::findOrFail('developer')->value, true, 512, JSON_THROW_ON_ERROR);
-        $this->assertStringContainsString('PPJB', $developer['note']);
+        $this->assertStringContainsString('Notariil', $developer['note']);
         $this->assertSame('Custom title', $developer['title']);
         $contact = json_decode(Setting::findOrFail('contact')->value, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('Custom disclaimer', $contact['disclaimer']);
@@ -140,11 +185,11 @@ class PublicPagesTest extends TestCase
             ->assertDontSee('id="gallery"', false)
             ->assertDontSee('id="inquiry"', false);
 
-        $this->get(route('units'))->assertOk()->assertSee('Pilihan unit terbaru')->assertSee($unit->label);
+        $this->get(route('units'))->assertOk()->assertSee('Pilihan unit terbaru')->assertSee($unit->display_label);
         $this->get(route('roi'))->assertOk()->assertSee('id="roicalc"', false);
         $this->get(route('gallery'))->assertOk()->assertSee('id="gallery"', false);
         $this->get(route('contact', ['unit' => $unit->label]))->assertOk()
-            ->assertSee('selected>'.$unit->label.'</option>', false);
+            ->assertSee('value="'.e($unit->label).'" selected>'.$unit->display_label.'</option>', false);
 
         $this->from(route('contact'))->post(route('inquiry.store'), [])->assertRedirect(route('contact'))
             ->assertSessionHasErrors(['name', 'whatsapp', 'purpose', 'unit_interest', 'privacy_consent']);
@@ -268,7 +313,9 @@ class PublicPagesTest extends TestCase
 
         $this->get(route('home'))->assertOk()
             ->assertSee('https://www.instagram.com/reel/C1abcDEF234/embed', false)
-            ->assertSee('linkedin.com', false);
+            ->assertSee('linkedin.com', false)
+            ->assertSee('https://www.youtube.com/@bale-haven', false)
+            ->assertSee('https://www.tiktok.com/@balehaven', false);
 
         $this->assertSame('https://www.instagram.com/reel/C1abcDEF234/embed', Content::reelEmbed('https://www.instagram.com/reels/C1abcDEF234/'));
     }

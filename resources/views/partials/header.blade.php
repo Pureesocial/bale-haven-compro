@@ -5,19 +5,19 @@
 @endphp
 <header class="bh-head">
   <div class="bh-nav">
-    <a class="bh-logo" href="{{ route('home') }}" aria-label="Bale Haven Apartments"><img src="{{ \App\Support\Content::url($m['logo']) }}" alt="Bale Haven Apartments - Kuta, Bali"></a>
+    <a class="bh-logo" href="{{ \App\Http\Middleware\SetLocale::pageUrl('home') }}" aria-label="Bale Haven Apartment"><img src="{{ \App\Support\Content::url($m['logo']) }}" alt="Bale Haven Apartment"></a>
     <nav id="mainnav" class="bh-links" aria-label="{{ __('Menu utama') }}">
       @foreach ($m['nav'] as $n)
         @if (! empty($n['show']))<a href="{{ \App\Support\Content::navigationUrl($n['anchor']) }}">{{ $n['label'] }}</a>@endif
       @endforeach
-      <a class="bh-cta-m" href="{{ route('contact') }}">{{ $m['cta_label'] }}</a>
+      <a class="bh-cta-m" href="{{ \App\Http\Middleware\SetLocale::pageUrl('contact') }}">{{ $m['cta_label'] }}</a>
     </nav>
-    <a class="bh-cta" href="{{ route('contact') }}">{{ $m['cta_label'] }}</a>
+    <a class="bh-cta" href="{{ \App\Http\Middleware\SetLocale::pageUrl('contact') }}">{{ $m['cta_label'] }}</a>
     <details class="lang">
       <summary aria-label="{{ __('Pilih bahasa') }}">{!! \App\Support\Content::icon('world') !!}<span>{{ strtoupper($current) }}</span></summary>
       <ul>
         @foreach ($locales as $code => $name)
-          <li><a href="{{ route('lang', $code) }}" lang="{{ $code }}" hreflang="{{ $code }}" @if ($code === $current) aria-current="true" @endif>{{ $name }}</a></li>
+          <li><a href="{{ route('lang', ['locale'=>$code, 'page'=>explode('.', request()->route()->getName() ?? 'home')[0] === 'inquiry' ? 'home' : explode('.', request()->route()->getName() ?? 'home')[0]] + request()->only(['unit','visit'])) }}" lang="{{ $code }}" hreflang="{{ $code }}" @if ($code === $current) aria-current="true" @endif>{{ $name }}</a></li>
         @endforeach
       </ul>
     </details>

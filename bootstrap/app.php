@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\RequirePermission;
+use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrackVisit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,8 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
-        $middleware->alias(['can.cms' => \App\Http\Middleware\RequirePermission::class]);
-        $middleware->web(append: [\App\Http\Middleware\SetLocale::class]);
+        $middleware->alias(['can.cms' => RequirePermission::class]);
+        $middleware->web(append: [SetLocale::class, TrackVisit::class]);
+        $middleware->validateCsrfTokens(except: ['t/e']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

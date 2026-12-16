@@ -1,10 +1,36 @@
 <?php
 
+use App\Http\Middleware\SetLocale;
 use App\Models\Lead;
 
 // Skema konten situs: tiap group tampil sebagai satu tab di CMS (Konten Situs).
 // Nilai 'default' dipakai sampai admin menyimpan perubahan.
 $sel = fn (array $o) => $o;
+
+$faqGroups = [];
+foreach (SetLocale::LOCALES as $locale => $language) {
+    $faq = require __DIR__."/../lang/$locale/faq.php";
+    $marketing = require __DIR__."/../lang/$locale/marketing.php";
+    $title = $faq['title'];
+    unset($faq['title']);
+    $faqGroups["faq-$locale"] = [
+        'label' => 'FAQ',
+        'fields' => [
+            'title' => ['type' => 'text', 'label' => 'Judul halaman', 'default' => $title],
+            'items' => [
+                'type' => 'list', 'label' => 'Pertanyaan & jawaban',
+                'fields' => [
+                    'question' => ['type' => 'text', 'label' => 'Pertanyaan'],
+                    'answer' => ['type' => 'textarea', 'label' => 'Jawaban'],
+                ],
+                'default' => [
+                    ['question' => $marketing['lease_question'], 'answer' => $marketing['lease_terms']],
+                    ...array_values($faq),
+                ],
+            ],
+        ],
+    ];
+}
 
 return [
     'groups' => [
@@ -47,13 +73,13 @@ return [
                 'tag' => ['type' => 'text', 'label' => 'Label lokasi', 'default' => 'Kubu Anyar, Kuta — 10 menit dari Bandara Ngurah Rai'],
                 'title' => ['type' => 'text', 'label' => 'Judul', 'default' => 'Apartemen Investasi di Kuta, oleh PT Kizuna Jepang Indonesia'],
                 'subtitle' => ['type' => 'textarea', 'label' => 'Sub-judul', 'default' => 'Properti investasi — bukan sewa bulanan. Leasehold 28 tahun, fully furnished saat serah terima. Harga mulai dari Rp890.000.000.'],
-                'badge1' => ['type' => 'text', 'label' => 'Lencana 1', 'default' => 'Mulai konstruksi 1 Desember 2026 — target selesai Januari 2028'],
+                'badge1' => ['type' => 'text', 'label' => 'Lencana 1', 'default' => 'Konstruksi sedang berjalan'],
                 'badge2' => ['type' => 'text', 'label' => 'Lencana 2', 'default' => 'Rental Guarantee 8% — Khusus Tahun Pertama'],
                 'stats' => [
                     'type' => 'list', 'label' => 'Angka ringkas',
                     'fields' => ['value' => ['type' => 'text', 'label' => 'Angka'], 'label' => ['type' => 'text', 'label' => 'Keterangan']],
                     'default' => [
-                        ['value' => 'Rp890 Juta', 'label' => 'Harga mulai'],
+                        ['value' => 'Rp890 juta', 'label' => 'Harga mulai'],
                         ['value' => '28 Tahun', 'label' => 'Leasehold'],
                         ['value' => '10 Menit', 'label' => 'Ke Bandara'],
                         ['value' => 'Fully Furnished', 'label' => 'Saat serah terima Jan 2028'],
@@ -153,10 +179,10 @@ return [
             'fields' => [
                 'eyebrow' => ['type' => 'text', 'label' => 'Label kecil', 'default' => 'Leasehold & Investment Overview'],
                 'title' => ['type' => 'text', 'label' => 'Judul', 'default' => 'Investasi Leasehold 28 Tahun — Bukan Freehold, Bukan Sewa Bulanan'],
-                'text' => ['type' => 'textarea', 'label' => 'Teks', 'default' => 'Skema leasehold memberikan hak pakai penuh atas unit selama 28 tahun sejak serah terima, dengan modal awal yang jauh lebih efisien dibanding freehold. Setelah masa leasehold berakhir, ketentuan perpanjangan atau opsi lain mengikuti perjanjian PPJB yang akan dijelaskan notaris pada saat akad.'],
+                'text' => ['type' => 'textarea', 'label' => 'Teks', 'default' => 'Skema leasehold memberikan hak pakai penuh atas unit selama 28 tahun sejak serah terima, dengan modal awal yang jauh lebih efisien dibanding freehold. Setelah masa leasehold berakhir, ketentuan perpanjangan atau opsi lain mengikuti perjanjian Notariil yang akan dijelaskan notaris pada saat akad.'],
                 'big' => ['type' => 'text', 'label' => 'Angka besar', 'default' => '8%'],
                 'g_title' => ['type' => 'text', 'label' => 'Judul kotak jaminan', 'default' => 'Rental Guarantee 8% — 12 Bulan Pertama Setelah Serah Terima'],
-                'g_text' => ['type' => 'textarea', 'label' => 'Isi kotak jaminan', 'default' => 'Berlaku untuk 12 bulan pertama setelah serah terima unit (2028). Bentuknya jaminan minimum pendapatan sewa bersih: apabila pendapatan bersih pemilik berada di bawah 8% dari harga unit, PT Kizuna Jepang Indonesia menutup kekurangannya. Mulai Tahun ke-2 dan seterusnya, pendapatan bersifat estimasi berdasarkan simulasi 4 skenario okupansi resmi — tidak dijamin. Syarat & ketentuan lengkap mengikuti PPJB.'],
+                'g_text' => ['type' => 'textarea', 'label' => 'Isi kotak jaminan', 'default' => 'Berlaku untuk 12 bulan pertama setelah serah terima unit (2028). Bentuknya jaminan minimum pendapatan sewa bersih: apabila pendapatan bersih pemilik berada di bawah 8% dari harga unit, PT Kizuna Jepang Indonesia menutup kekurangannya. Mulai Tahun ke-2 dan seterusnya, pendapatan bersifat estimasi berdasarkan simulasi 4 skenario okupansi resmi — tidak dijamin. Syarat & ketentuan lengkap mengikuti perjanjian Notariil.'],
                 'note' => ['type' => 'textarea', 'label' => 'Catatan', 'default' => 'Catatan: proyeksi pendapatan sewa bersifat estimasi dan berbeda dengan jaminan pendapatan. Perhitungan belum memasukkan pajak, biaya notaris, dan biaya transaksi lain.'],
             ],
         ],
@@ -190,7 +216,7 @@ return [
                 'description2' => ['type' => 'text', 'label' => 'Keterangan tahap 2', 'default' => 'Dikurangi booking fee'],
                 'description3' => ['type' => 'text', 'label' => 'Keterangan tahap 3', 'default' => 'Termin pembangunan'],
                 'description4' => ['type' => 'text', 'label' => 'Keterangan tahap 4', 'default' => 'Pelunasan, serah terima'],
-                'note' => ['type' => 'textarea', 'label' => 'Catatan kalkulator', 'default' => 'Simulasi ini untuk ilustrasi dan dapat berbeda dari skema akhir. Ketentuan pajak, biaya notaris, biaya keterlambatan konstruksi, dan prosedur pembatalan akan dijelaskan dalam PPJB.'],
+                'note' => ['type' => 'textarea', 'label' => 'Catatan kalkulator', 'default' => 'Simulasi ini untuk ilustrasi dan dapat berbeda dari skema akhir. Ketentuan pajak, biaya notaris, biaya keterlambatan konstruksi, dan prosedur pembatalan akan dijelaskan dalam perjanjian Notariil.'],
             ],
         ],
 
@@ -348,6 +374,11 @@ return [
                 'logo' => ['type' => 'image', 'label' => 'Logo developer', 'default' => 'uploads/site/kizuna-logo.png'],
                 'office' => ['type' => 'image', 'label' => 'Foto kantor', 'default' => 'uploads/site/kizuna-kantor.jpg'],
                 'website' => ['type' => 'url', 'label' => 'Website developer', 'default' => 'https://www.kizunajepang.com'],
+                'founder_photo' => ['type' => 'image', 'label' => 'Foto founder', 'default' => ''],
+                'founder_name' => ['type' => 'text', 'label' => 'Nama founder', 'default' => ''],
+                'founder_message' => ['type' => 'textarea', 'label' => 'Pesan founder (disetujui)', 'default' => ''],
+                'owner_name' => ['type' => 'text', 'label' => 'Nama pemilik (izin publikasi)', 'default' => ''],
+                'testimonial' => ['type' => 'textarea', 'label' => 'Testimoni pemilik (disetujui)', 'default' => ''],
                 'portfolio' => [
                     'type' => 'list', 'label' => 'Portofolio proyek',
                     'fields' => [
@@ -366,7 +397,7 @@ return [
                         ['name' => 'SORA Residence Sanur', 'desc' => 'Sanur, Denpasar, Bali - 36 furnished studio units', 'url' => 'https://www.soraresidencesanur.com'],
                     ],
                 ],
-                'note' => ['type' => 'textarea', 'label' => 'Catatan legal', 'default' => 'PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Pengikatan Jual Beli (PPJB), notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.'],
+                'note' => ['type' => 'textarea', 'label' => 'Catatan legal', 'default' => 'PBG (Persetujuan Bangunan Gedung) telah terbit. Informasi Perjanjian Notariil, notaris, dan hak pelanggan akan dijelaskan lengkap oleh tim legal sebelum proses akad.'],
                 'address' => ['type' => 'text', 'label' => 'Alamat kantor', 'default' => 'Jl. Tukad Batanghari No.3 Lantai 2, Panjer, Denpasar Selatan, Kota Denpasar, Bali'],
                 'address_url' => ['type' => 'url', 'label' => 'Link peta kantor', 'default' => 'https://maps.app.goo.gl/uVUVmoZQNkUtEMnU8'],
             ],
@@ -438,10 +469,13 @@ return [
                 'instagram' => ['type' => 'url', 'label' => 'Instagram', 'default' => 'https://www.instagram.com/balehaven/'],
                 'facebook' => ['type' => 'url', 'label' => 'Facebook', 'default' => 'https://www.facebook.com/balehavenapartment.kuta/'],
                 'linkedin' => ['type' => 'url', 'label' => 'LinkedIn', 'default' => 'https://www.linkedin.com/company/balehaven/'],
+                'youtube' => ['type' => 'url', 'label' => 'YouTube', 'default' => 'https://www.youtube.com/@bale-haven'],
+                'tiktok' => ['type' => 'url', 'label' => 'TikTok', 'default' => 'https://www.tiktok.com/@balehaven'],
                 'about' => ['type' => 'textarea', 'label' => 'Teks tentang di footer', 'default' => 'Investasi apartemen leasehold 28 tahun di jantung Kuta, Bali. Dikembangkan oleh PT Kizuna Jepang Indonesia.'],
                 'copyright' => ['type' => 'text', 'label' => 'Hak cipta', 'default' => 'Bale Haven of Kuta — PT Kizuna Jepang Indonesia. Seluruh hak cipta dilindungi.'],
-                'disclaimer' => ['type' => 'text', 'label' => 'Disclaimer', 'default' => 'Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai PPJB.'],
+                'disclaimer' => ['type' => 'text', 'label' => 'Disclaimer', 'default' => 'Gambar & render bersifat ilustrasi. Angka investasi adalah estimasi, bukan jaminan hasil, kecuali jaminan sewa 8% selama 12 bulan pertama sesuai perjanjian Notariil.'],
             ],
         ],
+        ...$faqGroups,
     ],
 ];

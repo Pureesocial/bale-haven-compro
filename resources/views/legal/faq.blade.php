@@ -1,12 +1,12 @@
 @extends('layouts.site')
-@section('title', __('faq.title').' - Bale Haven')
+@php($faq = \App\Support\Content::group('faq-'.app()->getLocale(), false))
+@section('title', $faq['title'].' - Bale Haven')
 @section('content')
 <div class="wrap"><article class="prose">
-  <h1>{{ __('faq.title') }}</h1>
-  <details><summary>{{ __('marketing.lease_question') }}</summary><p>{{ __('marketing.lease_terms') }}</p></details>
-  @foreach (['leasehold', 'handover', 'payment', 'guarantee', 'response'] as $section)
-    <details><summary>{{ __("faq.$section.question") }}</summary><p>{{ __("faq.$section.answer") }}</p></details>
+  <h1>{{ $faq['title'] }}</h1>
+  @foreach ($faq['items'] as $item)
+    <details><summary>{{ $item['question'] }}</summary><p>{{ $item['answer'] }}</p></details>
   @endforeach
 </article></div>
-<p style="text-align:center;padding-bottom:60px"><a class="btn btn-dark" href="{{ route('home') }}#minat">{{ __('Jadwalkan Kunjungan') }}</a></p>
+<p style="text-align:center;padding-bottom:60px"><a class="btn btn-dark" href="{{ \App\Http\Middleware\SetLocale::pageUrl('contact', ['visit'=>1]) }}">{{ __('Jadwalkan Kunjungan') }}</a></p>
 @endsection

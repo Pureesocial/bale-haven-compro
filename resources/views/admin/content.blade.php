@@ -2,6 +2,9 @@
 @section('title', 'Konten Situs')
 @section('content')
 @php
+  $isFaq = str_starts_with($group, 'faq-');
+  $faqGroup = $isFaq ? $group : 'faq-id';
+  $faqLocale = substr($faqGroup, 4);
   $contentSections = [
     'Umum' => [
       'menu' => ['Semua halaman', 'Logo, navigasi, dan tombol pada header.', route('home')],
@@ -22,6 +25,7 @@
       'management' => ['Beranda: Property Management', 'Informasi layanan pengelolaan properti.', route('home').'#management'],
     ],
     'Halaman lainnya' => [
+      $faqGroup => ['Halaman FAQ', 'Tambah, ubah, hapus, atau urutkan pertanyaan untuk bahasa yang dipilih.', \App\Http\Middleware\SetLocale::pageUrl('faq', [], $faqLocale)],
       'units' => ['Beranda dan halaman Unit & Harga', 'Judul, pengantar, dan tombol pada bagian unit.', route('units')],
       'roi' => ['Halaman Kalkulator ROI', 'Label, catatan, dan pengaturan umum kalkulator.', route('roi')],
       'gallery' => ['Halaman Galeri', 'Foto, keterangan, dan video tur.', route('gallery')],
@@ -56,6 +60,14 @@
   <p>{{ $currentSection[1] }}</p>
   <p class="preview-note">Tautan website menampilkan versi yang sudah disimpan.</p>
 </div>
+@if ($isFaq)
+  <nav class="range" aria-label="Bahasa FAQ">
+    @foreach (\App\Http\Middleware\SetLocale::LOCALES as $code => $language)
+      <a href="{{ route('admin.content.edit', 'faq-'.$code) }}" lang="{{ $code }}" @class(['on' => $code === $faqLocale]) @if ($code === $faqLocale) aria-current="page" @endif>{{ $language }}</a>
+    @endforeach
+  </nav>
+  <p>Perubahan hanya berlaku untuk FAQ bahasa {{ \App\Http\Middleware\SetLocale::LOCALES[$faqLocale] }}.</p>
+@endif
 @if (! in_array($group, ['menu', 'contact', 'hero', 'inquiry'], true) && in_array($group, $hiddenSections, true))
   <div class="flash bad" role="status">Bagian ini sedang disembunyikan melalui Menu &amp; Logo. Pratinjau mungkin tidak tersedia.</div>
 @endif

@@ -25,7 +25,7 @@ class Lead extends Model
 
     public const PURPOSES = ['Investasi', 'Tempat Tinggal', 'Keduanya'];
 
-    public const BUDGETS = ['< Rp1 Miliar', 'Rp1–2 Miliar', '> Rp2 Miliar'];
+    public const BUDGETS = ['< Rp1 miliar', 'Rp1–2 miliar', '> Rp2 miliar'];
 
     public const TIMELINES = ['< 1 bulan', '1–3 bulan', '3–6 bulan', '> 6 bulan'];
 

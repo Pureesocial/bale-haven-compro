@@ -252,3 +252,24 @@ table.sum tfoot td{font-weight:700;background:#fbf6ea;border-bottom:0}
 .bh-foot .bh-social a:hover{background:var(--cream);border-color:var(--cream);color:var(--green-dark)}
 .bh-foot-legal{border-top:1px solid rgba(251,230,185,.15);margin-top:34px;padding-top:20px;font-size:12.5px;color:#a8a190}
 .bh-foot-legal p{margin:0 0 6px}
+
+/* UX audit: kontras teks, area sentuh, skip link */
+:root{--tan-ink:#7d6542}
+.eyebrow,.pp-v{color:var(--tan-ink)}
+.inquiry .eyebrow{color:var(--tan)}
+.pplan li:last-child .pp-v{color:var(--cream)}
+.pill.ok{color:#2a6d46}
+.ig-head a,.reel figcaption a{display:inline-flex;align-items:center;min-height:44px}
+details:not(.lang)>summary{padding-block:10px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--cream);color:var(--green-dark);padding:10px 16px;border-radius:8px;font-weight:600}
+.skip:focus{left:12px}
+main:focus{outline:none}
+@media(max-width:780px){.bh-foot{padding-bottom:92px}}
+/* CJK: potong baris per frasa (ja) / per kata (ko) */
+html:lang(ja) :is(h1,h2,h3,p,li,span){word-break:auto-phrase;line-break:strict}
+html:lang(ko) :is(h1,h2,h3,p,li,span){word-break:keep-all}
+
+.hero-cta{margin-bottom:20px}.close-cta{background:var(--green);color:var(--cream)}.close-cta h2{color:inherit}.close-cta .btn{margin:8px 8px 0 0}
+.scenarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.scenarios>div{border-top:2px solid var(--tan);padding:10px 0}.scenarios p{margin:4px 0;overflow-wrap:anywhere}
+.mobile-contact{display:none}
+@media(max-width:760px){.hero-in{padding-top:32px}.hero-cta .btn{min-height:44px}.mobile-contact{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--green-dark);z-index:45}.mobile-contact .btn{flex:1;min-width:0;text-align:center}.fab{display:none}.scenarios{font-size:.875rem}}

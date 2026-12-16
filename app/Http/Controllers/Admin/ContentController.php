@@ -18,7 +18,7 @@ class ContentController extends Controller
             'groups' => $groups,
             'group' => $group,
             'schema' => $groups[$group],
-            'values' => Content::group($group),
+            'values' => Content::group($group, false),
         ]);
     }
 
@@ -39,6 +39,14 @@ class ContentController extends Controller
                     }
                 }
             }
+        }
+        if (str_starts_with($group, 'faq-')) {
+            $rules += [
+                'values.title' => ['required', 'string', 'max:255'],
+                'values.items' => ['nullable', 'array', 'max:100'],
+                'values.items.*.question' => ['required', 'string', 'max:500'],
+                'values.items.*.answer' => ['required', 'string', 'max:5000'],
+            ];
         }
         if ($group === 'inquiry') {
             $rules += [

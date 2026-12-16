@@ -101,8 +101,24 @@
 
   const BH = window.BH; if (!BH) return;
   const T = BH.t;
-  const rp = (v) => 'Rp' + Math.round(v).toLocaleString('id-ID');
-  const jt = (v) => 'Rp' + (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+  const loc = BH.locale || 'id';
+  const nf = (v, d) => v.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d });
+  const rp = (v) => ['ja', 'id'].includes(loc) ? jt(v) : 'Rp' + nf(Math.round(v), 0);
+  // Format harga seragam dengan sisi server (Content::price): juta/miliar, atau 億・万 / 亿・万 / 억・만 untuk ja/zh/ko.
+  const cjk = { ja: ['億', '万', '', 'ルピア'], zh: ['亿', '万', '', '印尼盾'], ko: ['억', '만', ' ', ' 루피아'] }[loc];
+  const jt = (v) => {
+    if (cjk) {
+      const w = Math.round(v / 1e4) * 1e4;
+      const b = Math.floor(w / 1e8);
+      const s = Math.round((w - b * 1e8) / 1e4);
+      const parts = [];
+      if (b) parts.push(b.toLocaleString(loc) + cjk[0]);
+      if (s || !b) parts.push(s.toLocaleString(loc) + cjk[1]);
+      return parts.join(cjk[2]) + cjk[3];
+    }
+    const big = v >= 1e9;
+    return 'Rp' + (big ? v / 1e9 : v / 1e6).toLocaleString(loc, { maximumFractionDigits: big ? 3 : 1 }) + ' ' + (big ? T.miliar : T.juta);
+  };
   const fill = (root, units) => {
     const us = root.querySelector('[data-unit]'), fs = root.querySelector('[data-floor]');
     us.innerHTML = units.map((u, i) => '<option value="' + i + '"></option>').join('');
@@ -132,7 +148,7 @@
   }
 
   const roi = document.getElementById('roicalc');
-  const roiUnits = BH.units.filter((u) => u.roi && u.floors.length);
+  const roiUnits = withFloors;
   if (roi && roiUnits.length) {
     const sel = fill(roi, roiUnits);
     const occ = roi.querySelector('[data-occ]'), chart = document.getElementById('roichart');
@@ -148,12 +164,35 @@
     };
     const run = () => {
       const { u, f } = sel(); if (!f) return;
+      const link = document.querySelector('[data-roi-contact]');
+      const target = new URL(link.href);
+      target.searchParams.set('unit', u.key);
+      link.href = target.href;
+      const missing = !u.roi || !pts.some((key) => u.roi[key] != null);
+      document.querySelector('[data-roi-missing]').hidden = !missing;
+      occ.disabled = missing;
+      if (missing) {
+        roi.querySelectorAll('[data-o]').forEach((el) => { el.textContent = '—'; });
+        out(roi, 'price', jt(f.price));
+        out(roi, 'y1', jt(f.price * BH.roi.g / 100));
+        document.querySelectorAll('[data-scenario]').forEach((el) => { el.textContent = '—'; });
+        chart.replaceChildren();
+        return;
+      }
       const o = +occ.value, net = netAt(u.roi, o), p = f.price, L = BH.roi.years;
-      const y1 = p * BH.roi.g / 100, cum = y1 + (L - 1) * net, bep = net ? p / net : 0;
+      const minimum = p * BH.roi.g / 100;
+      const y1 = Math.max(minimum, net);
+      const cum = y1 + (L - 1) * net;
+      const bep = y1 >= p ? p / y1 : net > 0 ? 1 + (p - y1) / net : null;
+      document.querySelectorAll('[data-scenario]').forEach((el) => {
+        const annual = netAt(u.roi, Number(el.dataset.scenario));
+        const total = Math.max(annual, minimum) + (L - 1) * annual;
+        el.textContent = `${jt(total)} · ${nf(total / p, 2)}×`;
+      });
       roi.querySelector('[data-occ-l]').textContent = o + '%';
-      out(roi, 'price', rp(p)); out(roi, 'month', rp(net / 12)); out(roi, 'yield', (net / p * 100).toFixed(1).replace('.', ',') + '%');
-      out(roi, 'year', rp(net)); out(roi, 'bep', bep ? T.years.replace(':n', bep.toFixed(1).replace('.', ',')) : '–');
-      out(roi, 'y1', jt(y1)); out(roi, 'cum', jt(cum));
+      out(roi, 'price', rp(p)); out(roi, 'month', rp(net / 12)); out(roi, 'yield', nf(net / p * 100, 1) + '%');
+      out(roi, 'year', rp(net)); out(roi, 'bep', bep ? T.years.replace(':n', nf(bep, 1)) : '–');
+      out(roi, 'y1', jt(y1)); out(roi, 'cum', `${jt(cum)} · ${nf(cum / p, 2)}×`);
       const vals = Array.from({ length: L }, (_, i) => y1 + i * net), max = vals[L - 1] || 1;
       chart.innerHTML = vals.map((v, i) => '<i class="' + (v >= p ? 'ok' : '') + '" style="height:' + Math.max(3, v / max * 100) + '%"       title="' + T.year.replace(':n', i + 1) + ': ' + jt(v) + '"></i>').join('')
               + '<b class="line" style="bottom:' + Math.min(100, p / max * 100) + '%"><span>' + T.bep + '</span></b>';
